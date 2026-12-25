@@ -1,0 +1,28 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Run Catalogue",
+      "request": "launch",
+      "mainClass": "com.twiggy.catalogueService.CatalogueServiceApplication",
+      "envFile": "${workspaceFolder}/catalogueService/.env"
+    },
+    {
+      "type": "java",
+      "name": "Seed Catalogue",
+      "request": "launch",
+      "mainClass": "com.twiggy.catalogueService.CatalogueServiceApplication",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/catalogueService/.env",
+      "args": ["--spring.profiles.active=seed"]
+    },
+    {
+      "type": "java",
+      "name": "Run User Service",
+      "request": "launch",
+      "mainClass": "com.twiggy.userService.UserServiceApplication",
+      "envFile": "${workspaceFolder}/userService/.env"
+    }
+  ]
+}

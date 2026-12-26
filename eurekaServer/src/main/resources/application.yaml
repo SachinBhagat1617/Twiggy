@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: eureka-server
+
+server:
+  address: ${EUREKA_SERVER_ADDRESS:127.0.0.1}
+  port: ${EUREKA_SERVER_PORT:8761}
+
+eureka:
+  instance:
+    hostname: ${EUREKA_SERVER_HOSTNAME:localhost}
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/

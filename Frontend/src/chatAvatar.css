@@ -1,0 +1,11 @@
+.chat-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+}
+.chat-avatar-genie { background: var(--tint, #f9e5d9); color: var(--accent, #97341e); }
+.chat-avatar-member { background: #e9e2f5; color: #5c427a; }
+.chat-user-label { display: flex; align-items: center; justify-content: end; gap: 7px; }

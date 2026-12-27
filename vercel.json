@@ -1,0 +1,50 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "gateway": {
+      "root": "gatewayServer/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel",
+      "bindings": [
+        { "type": "service", "service": "user", "format": "url", "env": "TWIGGY_USER_URL" },
+        { "type": "service", "service": "catalogue", "format": "url", "env": "TWIGGY_CATALOGUE_URL" },
+        { "type": "service", "service": "ordering", "format": "url", "env": "TWIGGY_ORDERING_URL" }
+      ]
+    },
+    "user": {
+      "root": "userService/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel"
+    },
+    "catalogue": {
+      "root": "catalogueService/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel"
+    },
+    "ordering": {
+      "root": "orderingService/",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel",
+      "bindings": [
+        { "type": "service", "service": "user", "format": "url", "env": "TWIGGY_USER_URL" },
+        { "type": "service", "service": "catalogue", "format": "url", "env": "TWIGGY_CATALOGUE_URL" }
+      ]
+    },
+    "genie": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "mcp_server/Dockerfile",
+      "bindings": [
+        { "type": "service", "service": "gateway", "format": "url", "env": "TWIGGY_GATEWAY_URL" }
+      ]
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "gateway" } },
+    { "source": "/mcp", "destination": { "service": "genie" } },
+    { "source": "/health", "destination": { "service": "genie" } },
+    { "source": "/genie/(.*)", "destination": { "service": "genie" } },
+    { "source": "/genie", "destination": { "service": "genie" } },
+    { "source": "/", "destination": { "service": "genie" } }
+  ]
+}

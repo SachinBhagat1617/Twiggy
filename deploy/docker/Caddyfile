@@ -1,0 +1,3 @@
+{$TWIGGY_API_DOMAIN} {
+    reverse_proxy gateway-server:8080
+}

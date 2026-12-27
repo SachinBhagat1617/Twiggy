@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+/.vercel/
+/debug.log
+/hs_err_pid*.log

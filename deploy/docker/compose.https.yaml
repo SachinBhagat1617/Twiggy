@@ -1,0 +1,28 @@
+services:
+  gateway-server:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    logging:
+      driver: local
+      options:
+        max-size: "5m"
+        max-file: "1"
+        compress: "false"
+    depends_on:
+      - gateway-server
+    restart: unless-stopped
+    environment:
+      TWIGGY_API_DOMAIN: ${TWIGGY_API_DOMAIN:?Set TWIGGY_API_DOMAIN to your public API hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

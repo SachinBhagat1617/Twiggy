@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: gateway-service
+
+twiggy:
+  auth:
+    jwt-secret: ${TWIGGY_JWT_SECRET}
+  user:
+    gateway-key: ${TWIGGY_USER_GATEWAY_KEY}
+    url: ${TWIGGY_USER_URL:lb://user-service}
+  catalogue:
+    gateway-key: ${TWIGGY_CATALOGUE_GATEWAY_KEY}
+    url: lb://catalogue-service
+  ordering:
+    gateway-key: ${TWIGGY_ORDERING_GATEWAY_KEY}
+    url: lb://ordering-service
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "!vercel"
+    import: configserver:${TWIGGY_CONFIG_SERVER_URL:http://localhost:8888}

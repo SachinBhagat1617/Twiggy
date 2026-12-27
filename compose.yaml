@@ -1,0 +1,109 @@
+name: twiggy
+
+x-twiggy-logging: &twiggy-logging
+  driver: local
+  options:
+    max-size: "5m"
+    max-file: "1"
+    compress: "false"
+
+x-cloud-environment: &cloud-environment
+  SERVER_ADDRESS: "0.0.0.0"
+  TWIGGY_CONFIG_SERVER_URL: http://config-server:8888
+  TWIGGY_EUREKA_URL: http://eureka-server:8761/eureka/
+
+x-commerce-environment: &commerce-environment
+  <<: *cloud-environment
+  SPRING_PROFILES_ACTIVE: cloud
+
+x-commerce-service: &commerce-service
+  logging: *twiggy-logging
+  depends_on:
+    - eureka-server
+    - config-server
+  # Config Server may still be starting when Compose starts its clients.
+  restart: "on-failure:8"
+
+services:
+  eureka-server:
+    image: ${TWIGGY_IMAGE_PREFIX:-twiggy}-eureka-server:${TWIGGY_IMAGE_TAG:-1.0}
+    logging: *twiggy-logging
+    environment:
+      EUREKA_SERVER_ADDRESS: "0.0.0.0"
+      EUREKA_SERVER_HOSTNAME: eureka-server
+
+  config-server:
+    image: ${TWIGGY_IMAGE_PREFIX:-twiggy}-config-server:${TWIGGY_IMAGE_TAG:-1.0}
+    logging: *twiggy-logging
+    environment:
+      SERVER_ADDRESS: "0.0.0.0"
+      TWIGGY_CONFIG_REPO_URI: file:/config-repo/
+    volumes:
+      - ./config-repo:/config-repo:ro
+
+  user-service:
+    <<: *commerce-service
+    image: ${TWIGGY_IMAGE_PREFIX:-twiggy}-user-service:${TWIGGY_IMAGE_TAG:-1.0}
+    env_file: ./userService/.env
+    environment:
+      <<: *commerce-environment
+      TWIGGY_SERVICE_HOST: user-service
+
+  catalogue-service:
+    <<: *commerce-service
+    image: ${TWIGGY_IMAGE_PREFIX:-twiggy}-catalogue-service:${TWIGGY_IMAGE_TAG:-1.0}
+    env_file: ./catalogueService/.env
+    environment:
+      <<: *commerce-environment
+      TWIGGY_SERVICE_HOST: catalogue-service
+      TWIGGY_DATA_DIR: /twiggy-data
+    volumes:
+      - ./data/twiggy_genie_v1:/twiggy-data:ro
+
+  ordering-service:
+    <<: *commerce-service
+    image: ${TWIGGY_IMAGE_PREFIX:-twiggy}-ordering-service:${TWIGGY_IMAGE_TAG:-1.0}
+    env_file: ./orderingService/.env
+    environment:
+      <<: *commerce-environment
+      TWIGGY_SERVICE_HOST: ordering-service
+
+  gateway-server:
+    image: ${TWIGGY_IMAGE_PREFIX:-twiggy}-gateway-server:${TWIGGY_IMAGE_TAG:-1.0}
+    logging: *twiggy-logging
+    env_file: ./gatewayServer/.env
+    environment:
+      <<: *cloud-environment
+      # Gateway's Netty HTTP connections use direct buffers outside the JVM heap.
+      JAVA_TOOL_OPTIONS: "-XX:MaxDirectMemorySize=128M"
+    depends_on:
+      - config-server
+      - eureka-server
+      - user-service
+      - catalogue-service
+      - ordering-service
+    restart: "on-failure:8"
+    ports:
+      - "127.0.0.1:${TWIGGY_GATEWAY_PORT:-8080}:8080"
+
+  genie:
+    image: ${TWIGGY_IMAGE_PREFIX:-twiggy}-genie:${TWIGGY_IMAGE_TAG:-1.0}
+    build:
+      context: .
+      dockerfile: mcp_server/Dockerfile
+    logging: *twiggy-logging
+    env_file: ./mcp_server/.env
+    environment:
+      TWIGGY_GATEWAY_URL: http://gateway-server:8080
+      TWIGGY_FRONTEND_DIST: /app/Frontend/dist
+    depends_on:
+      - gateway-server
+    restart: "on-failure:8"
+    ports:
+      - "127.0.0.1:${TWIGGY_GENIE_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s

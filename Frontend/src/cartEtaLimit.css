@@ -1,0 +1,69 @@
+.cart-eta-limit {
+  min-width: 0;
+  margin-top: 12px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.cart-eta-limit h3 {
+  margin: 0;
+  font-size: .95rem;
+}
+
+.cart-eta-current {
+  margin: 3px 0 0;
+  font-size: .84rem;
+  font-weight: 650;
+}
+
+.cart-eta-compact summary {
+  color: var(--ink);
+  font-size: .84rem;
+  overflow-wrap: anywhere;
+}
+
+.cart-eta-compact summary > svg {
+  margin: 0 5px 0 1px;
+  color: var(--accent);
+  vertical-align: -.16em;
+}
+
+.cart-eta-compact summary > strong {
+  margin-inline-start: .45rem;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cart-eta-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cart-eta-form label {
+  font-size: .84rem;
+  font-weight: 650;
+}
+
+.cart-eta-form input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 9px;
+  color: var(--ink);
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 1rem;
+}
+
+.cart-eta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cart-eta-actions .button { min-height: 44px; }

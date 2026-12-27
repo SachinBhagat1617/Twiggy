@@ -1,0 +1,10 @@
+spring:
+  config:
+    import: "configserver:${TWIGGY_CONFIG_SERVER_URL:http://localhost:8888}"
+  cloud:
+    config:
+      enabled: true
+
+eureka:
+  client:
+    enabled: true

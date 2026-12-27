@@ -1,0 +1,9 @@
+**/.env
+**/.env.*
+**/.venv/
+**/node_modules/
+**/target/
+**/dist/
+**/__pycache__/
+**/*.log
+.vscode/

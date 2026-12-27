@@ -1,0 +1,16 @@
+spring:
+  cloud:
+    config:
+      enabled: false
+  datasource:
+    url: ${TWIGGY_USER_DB_URL}
+    username: ${TWIGGY_USER_DB_USERNAME}
+    password: ${TWIGGY_USER_DB_PASSWORD}
+
+server:
+  address: 0.0.0.0
+  port: ${PORT:8000}
+
+eureka:
+  client:
+    enabled: false

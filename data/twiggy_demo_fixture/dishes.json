@@ -1,0 +1,38 @@
+[
+  {
+    "id": "D3001",
+    "restaurant_id": "R121",
+    "name": "Tandoori Paneer Rice Bowl",
+    "veg_type": "veg",
+    "jain_friendly": false,
+    "spice_level": 3,
+    "allergens": ["dairy"],
+    "price": 225,
+    "prep_minutes": 16,
+    "rating": 4.5
+  },
+  {
+    "id": "D3002",
+    "restaurant_id": "R121",
+    "name": "Peanut Curry Rice Bowl",
+    "veg_type": "veg",
+    "jain_friendly": false,
+    "spice_level": 3,
+    "allergens": ["peanut"],
+    "price": 149,
+    "prep_minutes": 14,
+    "rating": 4.7
+  },
+  {
+    "id": "D3003",
+    "restaurant_id": "R122",
+    "name": "Paneer Biryani",
+    "veg_type": "veg",
+    "jain_friendly": false,
+    "spice_level": 2,
+    "allergens": ["dairy"],
+    "price": 250,
+    "prep_minutes": 22,
+    "rating": 4.5
+  }
+]

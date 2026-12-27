@@ -1,0 +1,1712 @@
+{
+  "info": {
+    "name": "Twiggy API Import",
+    "description": "Import into Postman and move or copy the Twiggy API tests folder into the Twiggy collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Twiggy API tests",
+      "description": "Set twiggyPassword locally for the disposable host and twiggyGuestPassword if testing group orders. Requests default to Gateway at http://localhost:8080. Override twiggyBaseUrl locally for a hosted deployment. Start with signup, login, and the menu request. Login, previews, invites, and order placement store response values locally for the next request. Send only the individual requests you want to test.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const defaults = {",
+              "  \"twiggyBaseUrl\": \"http://localhost:8080\",",
+              "  \"twiggyUserUrl\": \"http://localhost:8082\",",
+              "  \"twiggyCatalogueUrl\": \"http://localhost:8081\",",
+              "  \"twiggyEmail\": \"twiggy-host@example.test\",",
+              "  \"twiggyGuestEmail\": \"twiggy-guest@example.test\",",
+              "  \"twiggyRestaurantId\": \"R001\",",
+              "  \"twiggyDishId\": \"D0021\",",
+              "  \"twiggySwapDishId\": \"D0022\",",
+              "  \"twiggyConversationId\": \"e054e212-008a-4b0d-acac-19308692e4da\"",
+              "};",
+              "Object.entries(defaults).forEach(([key, value]) => {",
+              "  if (!pm.variables.get(key)) pm.variables.set(key, value);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "01 Accounts and profile",
+          "item": [
+            {
+              "name": "Sign up test account",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.userId) pm.collectionVariables.set(\"twiggyUserId\", data.userId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{twiggyEmail}}\",\n  \"password\": \"{{twiggyPassword}}\",\n  \"profile\": {\n    \"diet\": \"veg\",\n    \"allergens\": [\n      \"peanut\"\n    ],\n    \"city\": \"Bengaluru\",\n    \"budget\": 500,\n    \"addressText\": \"Twiggy demo delivery address\",\n    \"lat\": 13.05221,\n    \"lng\": 77.61355\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/auth/signup",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "signup"
+                  ]
+                },
+                "description": "Set twiggyPassword to a local throwaway test password before sending. If the test email is already registered, use Login or change twiggyEmail."
+              }
+            },
+            {
+              "name": "Login and save bearer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.token) pm.collectionVariables.set(\"twiggyToken\", data.token);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{twiggyEmail}}\",\n  \"password\": \"{{twiggyPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/auth/login",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Get current profile",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/profile",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profile"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Update current profile",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"diet\": \"veg\",\n  \"allergens\": [\n    \"peanut\"\n  ],\n  \"city\": \"Bengaluru\",\n  \"budget\": 600,\n  \"addressText\": \"Twiggy demo delivery address\",\n  \"lat\": 13.05221,\n  \"lng\": 77.61355\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/profile",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profile"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Create evaluator token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.token) pm.collectionVariables.set(\"twiggyEvalToken\", data.token);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"diet\": \"veg\",\n  \"allergens\": [\n    \"peanut\"\n  ],\n  \"city\": \"Bengaluru\",\n  \"budget\": 500\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/eval/token",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eval",
+                    "token"
+                  ]
+                },
+                "description": "Creates a fresh eval user. The saved token has the MCP audience and cannot replace the Commerce login token."
+              }
+            },
+            {
+              "name": "Delete disposable account",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/account",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "account"
+                  ]
+                },
+                "description": "Deletes the account behind twiggyToken. Use only with a disposable account after other tests."
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Catalogue",
+          "item": [
+            {
+              "name": "Search restaurants with filters",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/restaurants?city=Bengaluru&cuisine=South%20Indian&diet=jain&excludeAllergens=peanut&maxPrice=300&lat=13.05221&lng=77.61355&maxEtaMinutes=14",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurants"
+                  ],
+                  "query": [
+                    {
+                      "key": "city",
+                      "value": "Bengaluru"
+                    },
+                    {
+                      "key": "cuisine",
+                      "value": "South Indian"
+                    },
+                    {
+                      "key": "diet",
+                      "value": "jain"
+                    },
+                    {
+                      "key": "excludeAllergens",
+                      "value": "peanut"
+                    },
+                    {
+                      "key": "maxPrice",
+                      "value": "300"
+                    },
+                    {
+                      "key": "lat",
+                      "value": "13.05221"
+                    },
+                    {
+                      "key": "lng",
+                      "value": "77.61355"
+                    },
+                    {
+                      "key": "maxEtaMinutes",
+                      "value": "14"
+                    },
+                    {
+                      "key": "minRestaurantRating",
+                      "value": "3",
+                      "disabled": true
+                    },
+                    {
+                      "key": "minSpice",
+                      "value": "1",
+                      "disabled": true
+                    },
+                    {
+                      "key": "vegType",
+                      "value": "veg",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Sample search for the organiser dataset. Pair latitude and longitude when using an ETA cap."
+              }
+            },
+            {
+              "name": "Read restaurant menu",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/restaurants/{{twiggyRestaurantId}}/menu",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "restaurants",
+                    "{{twiggyRestaurantId}}",
+                    "menu"
+                  ]
+                },
+                "description": "R001 should have 25 dishes after seeding the organiser dataset."
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Cart",
+          "item": [
+            {
+              "name": "View cart",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/cart",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cart"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Set cart constraints",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"budgetCap\": 500,\n  \"maxEtaMinutes\": 30,\n  \"excludeAllergens\": [\n    \"peanut\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/cart",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cart"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Add dish to cart",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dishId\": \"{{twiggyDishId}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/cart/items",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cart",
+                    "items"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Set item quantity",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/cart/items/{{twiggyDishId}}",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cart",
+                    "items",
+                    "{{twiggyDishId}}"
+                  ]
+                },
+                "description": "Raise the cart and user budget to at least ₹572 for two D0021 portions using the supplied dataset."
+              }
+            },
+            {
+              "name": "Swap cart item",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dishId\": \"{{twiggyDishId}}\",\n  \"replacementDishId\": \"{{twiggySwapDishId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/cart/swap",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cart",
+                    "swap"
+                  ]
+                },
+                "description": "Both defaults are from R001. After swapping, use the replacement ID if you want to edit or remove that item."
+              }
+            },
+            {
+              "name": "Remove cart item",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/cart/items/{{twiggyDishId}}",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cart",
+                    "items",
+                    "{{twiggyDishId}}"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Preview cart and save confirmation",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.confirmationId) pm.collectionVariables.set(\"twiggyConfirmationId\", data.confirmationId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/cart/preview",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "cart",
+                    "preview"
+                  ]
+                },
+                "description": "Preview again if the cart or profile changes, or if the confirmation expires."
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Checkout and orders",
+          "item": [
+            {
+              "name": "Place confirmed cart order",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.orderId) pm.collectionVariables.set(\"twiggyOrderId\", data.orderId);",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 409) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.code === \"RECONFIRM_REQUIRED\") {",
+                      "    if (data.confirmationId) pm.collectionVariables.set(\"twiggyConfirmationId\", data.confirmationId);",
+                      "  }",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"confirmationId\": \"{{twiggyConfirmationId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/orders",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders"
+                  ]
+                },
+                "description": "Send only after approving the matching preview. On RECONFIRM_REQUIRED, review the total and approve again before sending the replacement ID."
+              }
+            },
+            {
+              "name": "Track saved order",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/orders/{{twiggyOrderId}}",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders",
+                    "{{twiggyOrderId}}"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Cancel saved order",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/orders/{{twiggyOrderId}}/cancel",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders",
+                    "{{twiggyOrderId}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Cancels the saved order only while its status permits cancellation."
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Group orders",
+          "item": [
+            {
+              "name": "Sign up guest test account",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.userId) pm.collectionVariables.set(\"twiggyGuestUserId\", data.userId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{twiggyGuestEmail}}\",\n  \"password\": \"{{twiggyGuestPassword}}\",\n  \"profile\": {\n    \"diet\": \"veg\",\n    \"allergens\": [\n      \"peanut\"\n    ],\n    \"city\": \"Bengaluru\",\n    \"budget\": 500,\n    \"addressText\": \"Twiggy demo delivery address\",\n    \"lat\": 13.05221,\n    \"lng\": 77.61355\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/auth/signup",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "signup"
+                  ]
+                },
+                "description": "Set twiggyGuestPassword locally before sending. The guest must be a different account from the host."
+              }
+            },
+            {
+              "name": "Login guest and save bearer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.token) pm.collectionVariables.set(\"twiggyGuestToken\", data.token);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{twiggyGuestEmail}}\",\n  \"password\": \"{{twiggyGuestPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/auth/login",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Create group and save invite",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.group.groupId) pm.collectionVariables.set(\"twiggyGroupId\", data.group.groupId);",
+                      "  if (data.inviteToken) pm.collectionVariables.set(\"twiggyInviteToken\", data.inviteToken);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"restaurantId\": \"{{twiggyRestaurantId}}\",\n  \"budgetCap\": 500,\n  \"maxEtaMinutes\": 30\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/group-orders",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "group-orders"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Join group as guest",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.groupId) pm.collectionVariables.set(\"twiggyGroupId\", data.groupId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"inviteToken\": \"{{twiggyInviteToken}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/group-orders/join",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "group-orders",
+                    "join"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "View group as host",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/group-orders/{{twiggyGroupId}}",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "group-orders",
+                    "{{twiggyGroupId}}"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Set guest item quantity",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/group-orders/{{twiggyGroupId}}/items/{{twiggyDishId}}",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "group-orders",
+                    "{{twiggyGroupId}}",
+                    "items",
+                    "{{twiggyDishId}}"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Remove guest item",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyGuestToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/group-orders/{{twiggyGroupId}}/items/{{twiggyDishId}}",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "group-orders",
+                    "{{twiggyGroupId}}",
+                    "items",
+                    "{{twiggyDishId}}"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Revoke invite as host",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/group-orders/{{twiggyGroupId}}/invite",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "group-orders",
+                    "{{twiggyGroupId}}",
+                    "invite"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Preview group as host",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.confirmationId) pm.collectionVariables.set(\"twiggyGroupConfirmationId\", data.confirmationId);",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/group-orders/{{twiggyGroupId}}/preview",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "group-orders",
+                    "{{twiggyGroupId}}",
+                    "preview"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Place confirmed group order",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.orderId) pm.collectionVariables.set(\"twiggyOrderId\", data.orderId);",
+                      "}"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 409) {",
+                      "  const data = pm.response.json();",
+                      "  if (data.code === \"RECONFIRM_REQUIRED\") {",
+                      "    if (data.confirmationId) pm.collectionVariables.set(\"twiggyGroupConfirmationId\", data.confirmationId);",
+                      "  }",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"confirmationId\": \"{{twiggyGroupConfirmationId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyBaseUrl}}/api/orders",
+                  "host": [
+                    "{{twiggyBaseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "orders"
+                  ]
+                },
+                "description": "Send only after approving the matching preview. On RECONFIRM_REQUIRED, review the total and approve again before sending the replacement ID."
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Internal diagnostics",
+          "description": "For local diagnosis when the private service ports are reachable. Set twiggyOrderingKey locally using TWIGGY_ORDERING_UPSTREAM_KEY. Ordinary testing uses Gateway on port 8080.",
+          "item": [
+            {
+              "name": "Quote catalogue dishes",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Twiggy-Ordering-Key",
+                    "value": "{{twiggyOrderingKey}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dishIds\": [\n    \"{{twiggyDishId}}\"\n  ],\n  \"excludeAllergens\": [\n    \"peanut\"\n  ],\n  \"lat\": 13.05221,\n  \"lng\": 77.61355\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyCatalogueUrl}}/internal/catalogue/quotes",
+                  "host": [
+                    "{{twiggyCatalogueUrl}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "catalogue",
+                    "quotes"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Read restaurant quote",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Twiggy-Ordering-Key",
+                    "value": "{{twiggyOrderingKey}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyCatalogueUrl}}/internal/catalogue/restaurants/{{twiggyRestaurantId}}",
+                  "host": [
+                    "{{twiggyCatalogueUrl}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "catalogue",
+                    "restaurants",
+                    "{{twiggyRestaurantId}}"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Read profile with evaluator token",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyEvalToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Twiggy-Ordering-Key",
+                    "value": "{{twiggyOrderingKey}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyUserUrl}}/internal/profiles/me",
+                  "host": [
+                    "{{twiggyUserUrl}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "profiles",
+                    "me"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Read group member policies",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Twiggy-Ordering-Key",
+                    "value": "{{twiggyOrderingKey}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"groupId\": \"{{twiggyGroupId}}\",\n  \"memberUserIds\": [\n    \"{{twiggyUserId}}\",\n    \"{{twiggyGuestUserId}}\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyUserUrl}}/internal/profiles/group-policies",
+                  "host": [
+                    "{{twiggyUserUrl}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "profiles",
+                    "group-policies"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "List own chat summaries",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Twiggy-Ordering-Key",
+                    "value": "{{twiggyOrderingKey}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyUserUrl}}/internal/profiles/me/chat-summaries",
+                  "host": [
+                    "{{twiggyUserUrl}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "profiles",
+                    "me",
+                    "chat-summaries"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Save own chat summary",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Twiggy-Ordering-Key",
+                    "value": "{{twiggyOrderingKey}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"summaryText\": \"Prefers mild vegetarian food.\",\n  \"preferenceHints\": [\n    {\n      \"kind\": \"spice\",\n      \"value\": \"mild\",\n      \"source\": \"EXPLICIT\"\n    }\n  ],\n  \"revision\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{twiggyUserUrl}}/internal/profiles/me/chat-summaries/{{twiggyConversationId}}",
+                  "host": [
+                    "{{twiggyUserUrl}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "profiles",
+                    "me",
+                    "chat-summaries",
+                    "{{twiggyConversationId}}"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Delete test chat summary",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{twiggyToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Twiggy-Ordering-Key",
+                    "value": "{{twiggyOrderingKey}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{twiggyUserUrl}}/internal/profiles/me/chat-summaries/{{twiggyConversationId}}",
+                  "host": [
+                    "{{twiggyUserUrl}}"
+                  ],
+                  "path": [
+                    "internal",
+                    "profiles",
+                    "me",
+                    "chat-summaries",
+                    "{{twiggyConversationId}}"
+                  ]
+                },
+                "description": ""
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Group orders | Twiggy</title>
+    <link rel="stylesheet" href="/group-orders.css">
+    <script src="/group-orders.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="site-width topbar-inner">
+            <span class="wordmark">Twiggy<span>.</span></span>
+            <button class="button button-light" type="button" id="sign-out" hidden>Sign out</button>
+        </div>
+    </header>
+    <main class="site-width workbench" id="workbench">
+        <div class="page-heading">
+            <h1>Group orders</h1>
+            <button class="button button-secondary" type="button" id="new-group" hidden>Start another group</button>
+        </div>
+        <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+
+        <section class="card entry-card" id="sign-in-panel" aria-labelledby="sign-in-title" hidden>
+            <h2 id="sign-in-title">Sign in to Twiggy</h2>
+            <p id="sign-in-invite" hidden>Sign in to join the group order from your invite.</p>
+            <form id="sign-in-form" class="stack">
+                <label>Email
+                    <input name="email" type="email" autocomplete="username" maxlength="254" required>
+                </label>
+                <label>Password
+                    <input name="password" type="password" autocomplete="current-password" required>
+                </label>
+                <button class="button button-primary" type="submit">Sign in</button>
+            </form>
+        </section>
+
+        <section class="card entry-card" id="join-panel" aria-labelledby="join-title" hidden>
+            <h2 id="join-title">Join this group order</h2>
+            <button class="button button-primary" id="join-group" type="button">Join group</button>
+        </section>
+
+        <section class="card entry-card" id="create-panel" aria-labelledby="create-title" hidden>
+            <h2 id="create-title">Start a group</h2>
+            <form id="create-form" class="stack">
+                <label>Restaurant
+                    <select id="restaurant-picker" name="restaurant" required>
+                        <option value="">Choose a restaurant</option>
+                    </select>
+                </label>
+                <div class="fields">
+                    <label>Budget cap <span class="optional">optional</span>
+                        <input name="budgetCap" type="number" min="0" step="0.01" placeholder="₹">
+                    </label>
+                    <label>Delivery time cap <span class="optional">optional</span>
+                        <input name="maxEtaMinutes" type="number" min="0" step="1" placeholder="Minutes">
+                    </label>
+                </div>
+                <div class="actions">
+                    <button class="button button-primary" type="submit" id="create-group">Create group</button>
+                    <button class="button button-secondary" type="button" id="return-to-group" hidden>Back to group</button>
+                </div>
+            </form>
+        </section>
+
+        <section id="group-panel" aria-labelledby="restaurant-name" hidden>
+            <div class="group-heading">
+                <div>
+                    <div class="group-details">
+                        <p class="status" id="group-status"></p>
+                        <p class="muted" id="member-count"></p>
+                    </div>
+                    <h2 id="restaurant-name" tabindex="-1"></h2>
+                </div>
+                <button class="button button-secondary" type="button" id="refresh-group">Refresh cart</button>
+            </div>
+            <div class="layout">
+                <div class="stack">
+                    <section class="card" aria-labelledby="items-title">
+                        <h3 id="items-title">Shared cart</h3>
+                        <p id="empty-cart" class="muted">The cart is empty.</p>
+                        <div id="own-section" class="item-section" hidden>
+                            <h4>Your items</h4>
+                            <ul id="own-items" class="items"></ul>
+                        </div>
+                        <div id="member-section" class="item-section" hidden>
+                            <h4>Other members’ items</h4>
+                            <ul id="member-items" class="items"></ul>
+                        </div>
+                    </section>
+                    <section class="card" id="item-editor" aria-labelledby="item-editor-title">
+                        <h3 id="item-editor-title">Add or update a dish</h3>
+                        <form id="item-form" class="item-form">
+                            <label>Dish
+                                <select name="dishId" id="dish-picker" required>
+                                    <option value="">Choose a dish</option>
+                                </select>
+                            </label>
+                            <label>Quantity
+                                <input name="quantity" id="dish-quantity" type="number" min="1" step="1" value="1" required>
+                            </label>
+                            <button class="button button-primary" id="save-item" type="submit">Save dish</button>
+                        </form>
+                    </section>
+                </div>
+                <aside class="stack" aria-label="Cart summary and invite">
+                    <section class="card summary" aria-labelledby="summary-title">
+                        <h3 id="summary-title">Order summary</h3>
+                        <dl class="metrics">
+                            <div><dt>Total</dt><dd id="group-total"></dd></div>
+                            <div><dt>Delivery estimate</dt><dd id="group-eta"></dd></div>
+                        </dl>
+                        <p class="muted" id="host-checkout-only" hidden>The host reviews and places the order.</p>
+                        <button class="button button-primary" type="button" id="preview-group" hidden>Preview order</button>
+                    </section>
+                    <section class="card" id="invite-panel" aria-labelledby="invite-title" hidden>
+                        <h3 id="invite-title">Invite friends</h3>
+                        <div id="invite-link-panel" class="stack" hidden>
+                            <label class="visually-hidden" for="invite-link">Shareable invite link</label>
+                            <input type="text" id="invite-link" readonly>
+                            <p class="muted" id="invite-expiry"></p>
+                            <button class="button button-primary" type="button" id="copy-invite">Copy invite link</button>
+                        </div>
+                        <button class="button button-secondary" type="button" id="revoke-invite">Revoke invite</button>
+                    </section>
+                    <section class="card preview" id="preview-panel" aria-labelledby="preview-title" hidden>
+                        <h3 id="preview-title" tabindex="-1">Review order</h3>
+                        <ul id="preview-items" class="items preview-items"></ul>
+                        <div class="preview-total"><span>Total</span><strong id="preview-total"></strong></div>
+                        <p class="muted" id="confirmation-expiry"></p>
+                        <p id="second-approval" hidden></p>
+                        <button class="button button-primary" type="button" id="place-order">Confirm and place order</button>
+                    </section>
+                    <section class="card" id="tracking-panel" aria-labelledby="tracking-title" hidden>
+                        <h3 id="tracking-title" tabindex="-1">Track order</h3>
+                        <p class="status" id="order-status"></p>
+                        <p class="muted" id="order-eta" aria-live="polite" hidden></p>
+                        <p class="muted order-id" id="order-id"></p>
+                        <button class="button button-secondary" type="button" id="refresh-order">Refresh status</button>
+                    </section>
+                </aside>
+            </div>
+        </section>
+        <noscript><p class="notice">Enable JavaScript to create or join a group order.</p></noscript>
+    </main>
+</body>
+</html>

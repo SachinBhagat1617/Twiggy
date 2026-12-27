@@ -1,0 +1,21 @@
+spring:
+  cloud:
+    config:
+      enabled: false
+  datasource:
+    url: ${TWIGGY_ORDERING_DB_URL}
+    username: ${TWIGGY_ORDERING_DB_USERNAME}
+    password: ${TWIGGY_ORDERING_DB_PASSWORD}
+
+server:
+  address: 0.0.0.0
+  port: ${PORT:8000}
+
+eureka:
+  client:
+    enabled: false
+
+twiggy:
+  ordering:
+    user-url: ${TWIGGY_USER_URL}
+    catalogue-url: ${TWIGGY_CATALOGUE_URL}

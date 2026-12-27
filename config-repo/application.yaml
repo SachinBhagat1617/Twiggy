@@ -1,0 +1,6 @@
+eureka:
+  client:
+    service-url:
+      defaultZone: ${TWIGGY_EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    hostname: ${TWIGGY_SERVICE_HOST:localhost}

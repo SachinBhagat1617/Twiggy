@@ -1,0 +1,71 @@
+.workspace.explore-page { display: block; width: min(calc(100% - 52px), 1040px); }
+.explore-intro { margin: 0 0 15px; }
+.explore-intro h1 { margin: 0; font: 400 clamp(2.25rem, 5vw, 3.55rem)/1 Georgia, serif; letter-spacing: -.045em; }
+.explore-intro p { margin: 7px 0 0; color: var(--muted); line-height: 1.5; }
+.explore-sign-in .button { margin-top: 16px; }
+.explore-filters, .explore-restaurant {
+  min-width: 0; border: 1px solid var(--glass-line); border-radius: 19px; background: var(--glass);
+  backdrop-filter: blur(20px) saturate(118%); box-shadow: var(--shadow);
+}
+.explore-filters { display: grid; gap: 11px; padding: clamp(12px, 2.5vw, 20px); margin-bottom: 16px; }
+.explore-filters label { display: grid; gap: 5px; min-width: 0; font-size: .86rem; font-weight: 670; }
+.explore-filters :is(input, select) {
+  min-width: 0; width: 100%; min-height: 44px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 9px; background: #fffdf9; color: var(--ink);
+  font-size: .99rem; font-weight: 450;
+}
+.explore-filters input::placeholder { color: var(--muted); }
+.explore-filters input:disabled { background: #f4ebe5; }
+.explore-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.explore-filter-footer, .explore-restaurant-heading, .explore-dish, .explore-dish-action, .explore-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 11px; min-width: 0;
+}
+.explore-filter-footer { justify-content: space-between; }
+.explore-filter-footer p { margin: 0; color: var(--muted); font-size: .83rem; }
+.explore-page .button { min-height: 44px; white-space: normal; }
+
+.explore-status {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin: 5px 0;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: var(--paper);
+}
+.explore-status p, .explore-menu-note p { margin: 0; }
+.explore-error { color: var(--accent); }
+.explore-results { display: grid; gap: 12px; }
+.explore-count { margin: 0; font-size: .85rem; color: var(--muted); }
+.explore-restaurant-heading {
+  justify-content: space-between; padding: 10px 13px; border-bottom: 1px solid var(--line);
+}
+.explore-restaurant-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.explore-restaurant h2, .explore-dish h3 { color: var(--ink); margin: 0; line-height: 1.25; }
+.explore-restaurant h2 { font-size: 1.07rem; letter-spacing: -.015em; }
+.explore-restaurant-heading p, .explore-dish p { margin: 3px 0 0; color: var(--muted); font-size: .83rem; }
+.explore-restaurant-heading .button, .explore-dish .button { font-size: .8rem; }
+.explore-dishes { display: grid; gap: 0; margin: 0; padding: 0 13px; list-style: none; }
+.explore-dish { justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eadcd3; }
+.explore-dish:last-child { border-bottom: 0; }
+.explore-dish-info { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.explore-dish h3 { font-size: .97rem; }
+.explore-dish .explore-dish-error { flex-basis: 100%; color: var(--accent); }
+.explore-dish-action { justify-content: flex-end; margin-left: auto; }
+.explore-dish-action strong { min-width: 56px; color: var(--accent); text-align: right; white-space: nowrap; }
+.explore-menu-note { margin: 0; padding: 8px 13px 13px; font-size: .84rem; }
+.explore-menu-note .button { margin-top: 6px; }
+.explore-more { justify-self: center; }
+
+@media (max-width: 800px) {
+  .workspace.explore-page { width: calc(100% - 28px); }
+}
+
+@media (max-width: 600px) {
+  .explore-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .explore-filters { margin-bottom: 12px; }
+  .explore-filters :is(input, select) { font-size: 1rem; }
+  .explore-restaurant-heading { padding-inline: 10px; }
+  .explore-dishes { padding-inline: 10px; }
+  .explore-dish-action { justify-content: space-between; width: 100%; }
+  .explore-dish-action strong { text-align: left; }
+}
+
+@media (max-width: 365px) {
+  .workspace.explore-page { width: calc(100% - 20px); }
+}

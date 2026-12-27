@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: user-service
+  cloud:
+    config:
+      enabled: false
+  datasource:
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8082}
+eureka:
+  client:
+    enabled: false
+twiggy:
+  auth:
+    jwt-secret: ${TWIGGY_JWT_SECRET}
+    gateway-key: ${TWIGGY_USER_GATEWAY_KEY}
+    ordering-upstream-key: ${TWIGGY_ORDERING_UPSTREAM_KEY}

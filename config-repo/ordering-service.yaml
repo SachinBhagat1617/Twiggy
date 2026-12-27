@@ -1,0 +1,9 @@
+twiggy:
+  ordering:
+    user-url: ${TWIGGY_USER_URL:http://user-service}
+    catalogue-url: ${TWIGGY_CATALOGUE_URL:http://catalogue-service}
+    confirmation-ttl-seconds: 300
+    simulator:
+      accepted-after-seconds: 5
+      preparing-after-seconds: 15
+      demo-enabled: ${TWIGGY_DEMO_DELIVERY_ENABLED:false}

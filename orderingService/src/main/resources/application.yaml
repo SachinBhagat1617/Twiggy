@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: ordering-service
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  cloud:
+    config:
+      enabled: false
+
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8083}
+
+eureka:
+  client:
+    enabled: false
+
+twiggy:
+  ordering:
+    gateway-key: ${TWIGGY_ORDERING_GATEWAY_KEY}
+    upstream-key: ${TWIGGY_ORDERING_UPSTREAM_KEY}
+    user-url: ${TWIGGY_USER_URL:http://localhost:8082}
+    catalogue-url: ${TWIGGY_CATALOGUE_URL:http://localhost:8081}
+    simulator:
+      demo-enabled: ${TWIGGY_DEMO_DELIVERY_ENABLED:false}

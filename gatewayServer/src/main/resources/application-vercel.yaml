@@ -1,0 +1,151 @@
+server:
+  address: 0.0.0.0
+  port: ${PORT:8000}
+
+eureka:
+  client:
+    enabled: false
+
+twiggy:
+  user:
+    url: ${TWIGGY_USER_URL}
+  catalogue:
+    url: ${TWIGGY_CATALOGUE_URL}
+  ordering:
+    url: ${TWIGGY_ORDERING_URL}
+
+spring:
+  cloud:
+    config:
+      enabled: false
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+          default-filters:
+            - RemoveRequestHeader=X-Twiggy-Actor-Id
+            - RemoveRequestHeader=X-Twiggy-Gateway-Key
+            - RemoveRequestHeader=X-Twiggy-Ordering-Key
+          routes:
+            - id: user-auth
+              uri: ${twiggy.user.url}
+              predicates:
+                - Method=POST
+                - Path=/api/auth/signup,/api/auth/login,/api/eval/token
+              filters:
+                - ServiceIdentity
+            - id: user-profile
+              uri: ${twiggy.user.url}
+              predicates:
+                - Method=GET,PATCH
+                - Path=/api/profile
+              filters:
+                - ServiceIdentity
+            - id: user-account
+              uri: ${twiggy.user.url}
+              predicates:
+                - Method=DELETE
+                - Path=/api/account
+              filters:
+                - ServiceIdentity
+            - id: user-mcp-token
+              uri: ${twiggy.user.url}
+              predicates:
+                - Method=GET,POST,DELETE
+                - Path=/api/mcp-token
+              filters:
+                - ServiceIdentity
+            - id: user-chat-summaries
+              uri: ${twiggy.user.url}
+              predicates:
+                - Method=GET
+                - Path=/api/chat-summaries
+              filters:
+                - ServiceIdentity
+            - id: user-chat-summary
+              uri: ${twiggy.user.url}
+              predicates:
+                - Method=PUT,DELETE
+                - Path=/api/chat-summaries/{conversationId}
+              filters:
+                - ServiceIdentity
+            - id: catalogue-read
+              uri: ${twiggy.catalogue.url}
+              predicates:
+                - Method=GET
+                - Path=/api/restaurants,/api/restaurants/{restaurantId}/menu
+              filters:
+                - ServiceIdentity
+            - id: catalogue-signup-options
+              uri: ${twiggy.catalogue.url}
+              predicates:
+                - Method=GET
+                - Path=/api/signup/options
+              filters:
+                - ServiceIdentity
+            - id: ordering-cart
+              uri: ${twiggy.ordering.url}
+              predicates:
+                - Method=GET,PATCH,DELETE
+                - Path=/api/cart
+              filters:
+                - ServiceIdentity
+            - id: ordering-cart-item
+              uri: ${twiggy.ordering.url}
+              predicates:
+                - Method=PATCH,DELETE
+                - Path=/api/cart/items/{dishId}
+              filters:
+                - ServiceIdentity
+            - id: ordering-actions
+              uri: ${twiggy.ordering.url}
+              predicates:
+                - Method=POST
+                - Path=/api/cart/items,/api/cart/swap,/api/cart/preview,/api/orders,/api/orders/{orderId}/cancel,/api/orders/{orderId}/demo/advance,/api/group-orders,/api/group-orders/join,/api/group-orders/{groupId}/preview
+              filters:
+                - ServiceIdentity
+            - id: ordering-recent
+              order: -1
+              uri: ${twiggy.ordering.url}
+              predicates:
+                - Method=GET
+                - Path=/api/orders,/api/orders/recent
+              filters:
+                - ServiceIdentity
+            - id: ordering-track
+              uri: ${twiggy.ordering.url}
+              predicates:
+                - Method=GET
+                - Path=/api/orders/{orderId},/api/group-orders/{groupId}
+              filters:
+                - ServiceIdentity
+            - id: ordering-group-items
+              uri: ${twiggy.ordering.url}
+              predicates:
+                - Method=PUT,DELETE
+                - Path=/api/group-orders/{groupId}/items/{dishId}
+              filters:
+                - ServiceIdentity
+            - id: ordering-group-invite
+              uri: ${twiggy.ordering.url}
+              predicates:
+                - Method=DELETE
+                - Path=/api/group-orders/{groupId}/invite
+              filters:
+                - ServiceIdentity
+            - id: ordering-group-chat
+              uri: ${twiggy.ordering.url}
+              predicates:
+                - Method=GET,POST
+                - Path=/api/group-orders/{groupId}/chat
+              filters:
+                - ServiceIdentity
+            - id: ordering-group-chat-genie
+              uri: ${twiggy.ordering.url}
+              predicates:
+                - Method=GET,POST
+                - Path=/api/group-orders/{groupId}/chat/context,/api/group-orders/{groupId}/chat/{messageId}/reply
+              filters:
+                - ServiceIdentity

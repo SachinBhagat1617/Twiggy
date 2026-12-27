@@ -1,0 +1,22 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------------< com.twiggy:gatewayServer >----------------------
+[INFO] Building Twiggy Gateway 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.5.0:clean (default-clean) @ gatewayServer ---
+[INFO] Deleting C:\Users\sacbhaga\Desktop\Hackathon\gatewayServer\target
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  3.044 s
+[INFO] Finished at: 2026-12-27T15:06:49+05:30
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-clean-plugin:3.5.0:clean (default-clean) on project gatewayServer: Failed to clean project: Failed to delete C:\Users\sacbhaga\Desktop\Hackathon\gatewayServer\target\gatewayServer-0.0.1-SNAPSHOT-mcp-smoke.jar: C:\Users\sacbhaga\Desktop\Hackathon\gatewayServer\target\gatewayServer-0.0.1-SNAPSHOT-mcp-smoke.jar: The process cannot access the file because it is being used by another process -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException

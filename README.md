@@ -2,7 +2,7 @@
 
 Twiggy Genie is a hackathon project for ordering food through an MCP-capable assistant or Twiggy’s own web chat. A request like “Find me something spicy and vegetarian under ₹300, with no peanuts, that arrives in 30 minutes” should produce a cart that respects those constraints and an order preview the user can approve.
 
-**Project status:** The Spring Commerce stack, Python FastMCP server, and Gemini-powered Genie web app run locally. See the feature status and measured evaluation results below. Public deployment is pending.
+**Project status:** The Spring Commerce stack, Python FastMCP server, and Gemini-powered Genie web app are live at [twiggy-black-psi.vercel.app](https://twiggy-black-psi.vercel.app). See the feature status and measured evaluation results below.
 
 ## Architecture
 
@@ -334,8 +334,8 @@ Use your approved transfer method for the source and image archive. Keep populat
 
 | Hosted check | Status |
 | --- | --- |
-| Live URL | |
-| Incognito verification | Pending deployment |
+| Live URL | [https://twiggy-black-psi.vercel.app](https://twiggy-black-psi.vercel.app) |
+| Incognito verification | Pending |
 
 For a Vercel deployment, start at [step 3 of the Vercel guide](deploy/vercel/GITHUB-DEPLOYMENT.md#3-prepare-the-hosted-neon-databases). Vercel builds the five hosted services from the GitHub source using [`vercel.json`](vercel.json). Supply the values in the [Vercel environment template](deploy/vercel/.env.example). The guide's earlier Docker Hub steps are optional for running images on a [Compose host](deploy/DEPLOYMENT.md). The latest organiser evaluation used the local Docker stack.
 
@@ -508,11 +508,11 @@ Set a delivery pin for ETA and checkout tests. Use a new test email if the examp
 | Bonus · Voice ordering and Hinglish | Browser microphone dictation into an editable draft, per-reply playback, and Hinglish or Indian English chat replies. |
 | Spring infrastructure | Local Config Server, Eureka, and JWT-validating Gateway for User, Catalogue, and Ordering routes |
 | Architecture, low-level, and database designs | Available |
-| Vercel deployment | Five-service configuration and container builds prepared. The hosted build and incognito verification remain pending. |
+| Vercel deployment | Live at [twiggy-black-psi.vercel.app](https://twiggy-black-psi.vercel.app). Incognito verification remains pending. |
 
 ## Submission verification
 
-The [challenge brief](problemStatement.md#before-you-submit) lists the release checks. The local runs below cover the evaluator token, Streamable HTTP MCP contract, sample intents, and checkout safeguards. Public HTTPS access in incognito, the public repository and five-day commit history, and release review of source provenance, dependencies, and committed secrets remain pending.
+The [challenge brief](problemStatement.md#before-you-submit) lists the release checks. The local runs below cover the evaluator token, Streamable HTTP MCP contract, sample intents, and checkout safeguards. Public HTTPS access is live at [twiggy-black-psi.vercel.app](https://twiggy-black-psi.vercel.app); incognito verification, the public repository and five-day commit history, and release review of source provenance, dependencies, and committed secrets remain pending.
 
 ## Evals
 

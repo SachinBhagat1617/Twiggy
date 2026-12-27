@@ -6,7 +6,11 @@ RUN mvn -B -ntp -DskipTests package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
+ENV USE_SYSTEM_CA_CERTS=1
 COPY --from=build /build/target/*.jar ./app.jar
+COPY --chmod=0755 src/main/docker/vercel-java-entrypoint.sh /app/vercel-java-entrypoint.sh
+RUN sed -i 's/\r$//' /app/vercel-java-entrypoint.sh && ln -s /tmp/twiggy-java-ca /certificates
 USER 10001:10001
 EXPOSE 8000
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["/app/vercel-java-entrypoint.sh"]
+CMD ["java", "-jar", "app.jar"]

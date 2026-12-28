@@ -83,34 +83,50 @@ class AccountProfileTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.headers["Cache-Control"], "no-store")
         self.assertEqual(result.json(), {"displayName": None, "addressText": "Test address", "lat": 12.98, "lng": 77.59,
                                          "city": "Bengaluru", "diet": "veg", "allergens": ["soy"], "budget": 500,
-                                         "profileRevision": 4})
+                                         "profileRevision": 4, "preferredSpiceLevel": None, "defaultMaxEtaMinutes": None})
 
     async def test_profile_updates_keep_omitted_fields_and_can_clear_values(self):
         result = await self.client.patch("/genie/profile", headers=self.headers, json={"displayName": "Riya"})
         self.assertEqual(result.raise_for_status().json(), {
             "displayName": "Riya", "addressText": "Test address", "lat": 12.98, "lng": 77.59,
             "city": "Bengaluru", "diet": "veg", "allergens": ["soy"], "budget": 500, "profileRevision": 5,
+            "preferredSpiceLevel": None, "defaultMaxEtaMinutes": None,
         })
         location = {"addressText": "New address", "lat": None, "lng": None}
         result = await self.client.patch("/genie/profile", headers=self.headers, json=location)
         self.assertEqual(result.raise_for_status().json(), {"displayName": "Riya", **location, "city": "Bengaluru",
-                         "diet": "veg", "allergens": ["soy"], "budget": 500, "profileRevision": 6})
+                         "diet": "veg", "allergens": ["soy"], "budget": 500, "profileRevision": 6,
+                         "preferredSpiceLevel": None, "defaultMaxEtaMinutes": None})
         self.assertEqual(self.patches, [{"displayName": "Riya"}, location])
         rejected = await self.client.patch("/genie/profile", headers=self.headers, json={"diet": "invalid"})
         self.assertEqual(rejected.status_code, 422)
 
     async def test_preferences_forward_changes_and_profile_revision(self):
         changes = {"diet": "jain", "allergens": [], "city": "Pune", "budget": 375.25, "lat": None, "lng": None,
-                   "expectedProfileRevision": 4}
+                   "preferredSpiceLevel": 2, "defaultMaxEtaMinutes": 35, "expectedProfileRevision": 4}
         result = await self.client.patch("/genie/profile", headers=self.headers, json=changes)
         self.assertEqual(result.raise_for_status().json(), {"diet": "jain", "allergens": [], "city": "Pune", "budget": 375.25,
-                         "lat": None, "lng": None, "addressText": "Test address", "displayName": None, "profileRevision": 5})
+                         "lat": None, "lng": None, "addressText": "Test address", "displayName": None, "profileRevision": 5,
+                         "preferredSpiceLevel": 2, "defaultMaxEtaMinutes": 35})
         self.assertEqual(self.patches, [changes])
 
         stale = await self.client.patch("/genie/profile", headers=self.headers, json={"city": "Chennai", "expectedProfileRevision": 4})
         self.assertEqual(stale.status_code, 409)
         invalid = await self.client.patch("/genie/profile", headers=self.headers, json={"allergens": None})
         self.assertEqual(invalid.status_code, 422)
+        self.assertEqual(self.patches, [changes])
+
+    async def test_preferences_fields_validate_ranges_and_can_clear_them(self):
+        for invalid in ({"preferredSpiceLevel": 6}, {"preferredSpiceLevel": True}, {"defaultMaxEtaMinutes": 0}):
+            with self.subTest(invalid=invalid):
+                rejected = await self.client.patch("/genie/profile", headers=self.headers, json=invalid)
+                self.assertEqual(rejected.status_code, 422)
+        self.assertEqual(self.patches, [])
+        self.profile.update(preferredSpiceLevel=2, defaultMaxEtaMinutes=35)
+        changes = {"preferredSpiceLevel": None, "defaultMaxEtaMinutes": None, "expectedProfileRevision": 4}
+        result = await self.client.patch("/genie/profile", headers=self.headers, json=changes)
+        self.assertIsNone(result.raise_for_status().json()["defaultMaxEtaMinutes"])
+        self.assertIsNone(result.json()["preferredSpiceLevel"])
         self.assertEqual(self.patches, [changes])
 
     async def test_genie_answers_from_current_signed_in_profile_without_a_model(self):
@@ -229,6 +245,59 @@ class AccountProfileTest(unittest.IsolatedAsyncioTestCase):
         replay = await self.chat("yes", pendingProfileConfirmation=preview["confirmation"])
         self.assertIn("changed", replay[-1]["text"])
         self.assertEqual(len(self.patches), 1)
+        self.model.assert_not_called()
+
+    async def test_natural_allergen_setup_sends_a_confirmable_preview(self):
+        question = "Can you set up my allergy?"
+        prompt, = await self.chat(question)
+        self.assertIn("Which allergens", prompt["text"])
+        history = [{"role": "user", "content": question}, {"role": "assistant", "content": prompt["text"]}]
+        preview, _ = await self.chat("peanuts", history=history)
+        self.assertEqual(preview["type"], "profile_confirmation")
+        self.assertIn("peanut, soy", preview["confirmation"]["summary"])
+        self.assertEqual(self.patches, [])
+
+        decline = await self.chat("cancel profile update", pendingProfileConfirmation=preview["confirmation"])
+        self.assertIsNone(decline[0]["confirmation"])
+        self.assertEqual(self.patches, [])
+        preview, _ = await self.chat("Add a peanut allergy")
+        self.assertEqual(preview["type"], "profile_confirmation")
+        await self.chat("yes", pendingProfileConfirmation=preview["confirmation"])
+        self.assertEqual(self.patches, [{"allergens": ["peanut", "soy"], "expectedProfileRevision": 4}])
+        self.model.assert_not_called()
+
+    async def test_spice_and_eta_defaults_share_the_signed_chat_confirmation(self):
+        proposal, _ = await self.chat("Set my spice level to medium and ETA limit to 45 minutes")
+        self.assertEqual(proposal["type"], "profile_confirmation")
+        pending = proposal["confirmation"]
+        self.assertIn("Medium (3/5)", pending["summary"])
+        self.assertIn("45 minutes", pending["summary"])
+        unconfirmed = await self.chat("confirm profile update")
+        self.assertIn("no profile change", unconfirmed[-1]["text"])
+        self.assertEqual(self.patches, [])
+
+        approved = await self.chat("confirm profile update", pendingProfileConfirmation=pending)
+        self.assertIn({"type": "profile_updated"}, approved)
+        self.assertEqual(self.patches, [{"preferredSpiceLevel": 3, "defaultMaxEtaMinutes": 45, "expectedProfileRevision": 4}])
+        for message, saved in (("what is my spice level", "Medium (3/5)"), ("what is my ETA limit", "45 minutes")):
+            reply, = await self.chat(message)
+            self.assertIn(saved, reply["text"])
+
+        to_clear, _ = await self.chat("clear my spice preference and clear my default ETA limit")
+        await self.chat("yes", pendingProfileConfirmation=to_clear["confirmation"])
+        self.assertEqual(self.patches[-1], {"preferredSpiceLevel": None, "defaultMaxEtaMinutes": None,
+                                            "expectedProfileRevision": 5})
+        self.model.assert_not_called()
+
+    async def test_chat_asks_for_missing_eta_and_previews_the_followup(self):
+        request = "set my ETA limit"
+        prompt, = await self.chat(request)
+        self.assertIn("What default delivery limit", prompt["text"])
+        history = [{"role": "user", "content": request}, {"role": "assistant", "content": prompt["text"]}]
+        proposal, _ = await self.chat("30 minutes", history=history)
+        self.assertEqual(proposal["type"], "profile_confirmation")
+        self.assertIn("30 minutes", proposal["confirmation"]["summary"])
+        self.assertEqual(self.patches, [])
         self.model.assert_not_called()
 
     async def test_profile_decline_wrong_owner_and_checkout_conflict_leave_profile_untouched(self):

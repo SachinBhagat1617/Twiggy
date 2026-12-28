@@ -31,14 +31,14 @@ _SET_QUANTITY = re.compile(rf"(?:set|change|update|make) (?:the quantity (?:of|f
 _MAKE_IT = re.compile(rf"make (it|that) ({_COUNT})")
 _NAMED_COUNT = re.compile(rf"(.{{1,120}}?) to ({_COUNT})")
 _PORTION_COUNT = re.compile(rf"(?:to )?({_COUNT})(?: portions?)?")
-_ETA_LIMIT = r"(?:(?:my|the|this) )?(?:cart(?:'s)? )?(?:(?:max(?:imum)? )?(?:eta|delivery time|delivery eta|delivery) limit|max(?:imum)? (?:eta|delivery time))"
+_ETA_LIMIT = r"(?:(?:my|the|this) )?cart(?:'s)? (?:(?:max(?:imum)? )?(?:eta|delivery time|delivery eta|delivery)(?: limit)?)"
 _ETA_READ = re.compile(rf"(?:(?:what(?:'s| is)|show(?: me)?|check|read) )?{_ETA_LIMIT}")
 _ETA_SET = re.compile(rf"(?:set|change|update|increase|raise|lower|reduce) {_ETA_LIMIT}(?: (?:to|at) (.+))?")
 _ETA_CLEAR = re.compile(rf"(?:clear|remove|reset) {_ETA_LIMIT}")
 _ETA_MINUTES = re.compile(r"([0-9]{1,10})(?: ?(?:minutes?|mins?|m))?")
 _CART_REJECTIONS = {
     "BUDGET_EXCEEDED": "That change would put the cart over its budget. Try a lower quantity.",
-    "ETA_EXCEEDED": "The cart would exceed its delivery time limit. Say ‘What is my ETA limit?’ or change it in your cart.",
+    "ETA_EXCEEDED": "The cart would exceed a delivery time limit. Check your saved default and the current cart limit.",
     "ALLERGEN_CONFLICT": "A dish in this cart contains an allergen you avoid. Remove that dish before increasing the quantity.",
     "DIET_CONFLICT": "A dish in this cart conflicts with your saved diet. Remove that dish before increasing the quantity.",
     "RESTAURANT_CLOSED": "This restaurant is closed. You can still remove items from your cart.",
@@ -86,7 +86,7 @@ def eta_limit_reply(cart: Cart, language: ResponseLanguage | None, *, updated: b
         return ("Removed the delivery time limit for your cart." if limit is None
                 else f"Set your cart’s delivery time limit to {limit} minutes.")
     if limit is None:
-        return "Your current cart has no delivery time limit. Say ‘Set my ETA limit to 45 minutes’ to add one."
+        return "Your current cart has no separate delivery time limit. Say ‘Set my cart ETA limit to 45 minutes’ to add one."
     estimate = f" Its current delivery estimate is {cart.eta_minutes} minutes." if cart.eta_minutes is not None else ""
     return f"Your current cart has a {limit}-minute delivery time limit.{estimate} You can change or clear it in your cart."
 

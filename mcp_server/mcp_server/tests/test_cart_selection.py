@@ -81,6 +81,20 @@ class CartSelectionTest(unittest.IsolatedAsyncioTestCase):
             "restaurantId": "R001", "dishIds": dish_ids, **options,
         }))
 
+    @staticmethod
+    def shown_history(*, second_dosa=False):
+        first = {"dishId": "D001", "name": "Masala Dosa", "restaurantId": "R001", "restaurantName": "Chaat Hub 1",
+                 "cartLimits": {"budgetCap": 200, "maxEtaMinutes": 30, "excludeAllergens": ["peanut"]}}
+        second = ({"dishId": "D011", "name": "Masala Dosa", "restaurantId": "R002", "restaurantName": "Royal Co 19"}
+                  if second_dosa else
+                  {"dishId": "D002", "name": "Rava Upma", "restaurantId": "R001", "restaurantName": "Chaat Hub 1"})
+        return [{"role": "assistant", "content": "Here are the dishes.", "shownDishes": [first, second]}]
+
+    @staticmethod
+    def dish_prompt(events):
+        return next(event["confirmation"] for event in events
+                    if event["type"] == "dish_add_confirmation" and event["confirmation"])
+
     def decide(self, proof, action=None, *, subject=None):
         return self.stream(ChatRequest(message="yes" if action is None else action,
                                        pendingCartReplacement={"proof": proof}, cartReplacementAction=action),
@@ -171,3 +185,46 @@ class CartSelectionTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.cart, before)
         self.assertTrue(all(event["cart"] == before for event in events if event["type"] == "cart"))
         self.assertTrue(any("cart changed" in event.get("message", event.get("text", "")).lower() for event in events))
+
+    async def test_typo_confirmation_adds_the_reviewed_dish_only_once(self):
+        events = await self.stream(ChatRequest(message="Add masla dosa", history=self.shown_history()))
+        self.assertIn("Did you mean Masala Dosa from Chaat Hub 1?", events[-1]["text"])
+        pending = self.dish_prompt(events)
+        self.commerce.request.assert_not_awaited()
+
+        approval = ChatRequest(message="yes", pendingDishAddConfirmation=pending)
+        await self.stream(approval, subject=str(uuid4()))
+        self.commerce.request.assert_not_awaited()
+        await self.stream(approval)
+        self.commerce.request.assert_awaited_once()
+        self.assertEqual(self.cart["items"][0]["dishId"], "D001")
+        self.assertEqual(self.cart["constraints"]["budgetCap"], 200)
+
+        replay = await self.stream(approval)
+        self.commerce.request.assert_awaited_once()
+        self.assertIn("Your cart changed", replay[-1]["text"])
+
+    async def test_typo_decline_never_changes_the_cart(self):
+        preview = await self.stream(ChatRequest(message="Add masla dosa", history=self.shown_history()))
+        events = await self.stream(ChatRequest(message="no", pendingDishAddConfirmation=self.dish_prompt(preview)))
+        self.commerce.request.assert_not_awaited()
+        self.assertFalse(self.cart["items"])
+        self.assertIn("kept your cart", events[-1]["text"])
+
+    async def test_ambiguous_dish_asks_for_a_restaurant_then_uses_replacement_approval(self):
+        before = self.existing_cart()
+        events = await self.stream(ChatRequest(message="Add Masala Dosa", history=self.shown_history(second_dosa=True)))
+        self.assertIn("Chaat Hub 1", events[-1]["text"])
+        self.assertIn("Royal Co 19", events[-1]["text"])
+        pending = self.dish_prompt(events)
+        self.commerce.request.assert_not_awaited()
+
+        events = await self.stream(ChatRequest(message="Add option 1", pendingDishAddConfirmation=pending))
+        replacement = self.confirmation(events)
+        self.assertEqual(replacement["toRestaurant"], "Chaat Hub 1")
+        self.assertEqual(self.cart, before)
+        self.commerce.request.assert_not_awaited()
+
+        await self.decide(replacement["proof"], "approve")
+        self.commerce.request.assert_awaited_once()
+        self.assertEqual([item["dishId"] for item in self.cart["items"]], ["D001"])

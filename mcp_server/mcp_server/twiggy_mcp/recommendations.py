@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from .catalogue import allergen_codes, eligible_dish, search_catalogue
+from .catalogue import allergen_codes, eligible_dish, search_catalogue, within_delivery_limit
 from .commerce import Commerce, CommerceError
 from .memory import PreferenceMemory
 from .models import Dish, DishType, Profile, WireModel
@@ -57,6 +57,7 @@ class WelcomeRecommendations(WireModel):
     weather: WeatherConditions | None
     suggestions: list[Suggestion]
     nonveg_fallback: bool = False
+    eta_limit_minutes: int | None = None
 
 
 def _words(value: str) -> str:
@@ -105,9 +106,10 @@ async def recommend_dishes(
     max_eta_minutes: int | None = None,
 ) -> WelcomeRecommendations:
     user = Profile.model_validate(await commerce.profile(token))
+    max_eta_minutes = user.delivery_limit(max_eta_minutes)
     if max_eta_minutes is not None and (user.lat is None or user.lng is None):
         raise CommerceError(400, "DELIVERY_LOCATION_REQUIRED",
-                            "Save a delivery pin so I can find dishes within your cart’s delivery time limit.")
+                            "Save a delivery pin to find dishes within your delivery time limit.")
     exclusions = allergen_codes(user.allergens)
     restaurants, local_weather, memory_context = await asyncio.gather(
         search_catalogue(commerce, token, user, user.diet, user.budget, exclusions,
@@ -122,7 +124,7 @@ async def recommend_dishes(
     meal_period = _meal_period(datetime.now(_INDIA_TIME).hour)
     meal_pattern, meal_reason = _MEAL_CHOICES[meal_period]
 
-    ranked: list[tuple[tuple[bool, int, bool, int, bool, float, float, float], str, Suggestion]] = []
+    ranked: list[tuple[tuple[bool, int, int, bool, int, bool, float, float, float], str, Suggestion]] = []
     for restaurant in restaurants:
         restaurant_name, cuisine = _words(restaurant.restaurant_name), _words(restaurant.cuisine)
         for dish in restaurant.matching_dishes:
@@ -130,7 +132,7 @@ async def recommend_dishes(
                 continue
             if not eligible_dish(dish, user.diet, exclusions, user.budget):
                 continue
-            if max_eta_minutes is not None and (dish.eta_minutes is None or dish.eta_minutes > max_eta_minutes):
+            if not within_delivery_limit(dish, max_eta_minutes):
                 continue
             dish_name = _words(dish.name)
             matched = {kind for phrase, kind in saved_hints
@@ -141,6 +143,8 @@ async def recommend_dishes(
             ordered = dish.dish_id in usual_dish_ids
             weather_rank, weather_reason = _weather_fit(dish_name, weather)
             meal_fit = bool(meal_pattern.search(dish_name))
+            spice_distance = (abs(dish.spice_level - user.preferred_spice_level)
+                              if user.preferred_spice_level is not None else 0)
             reasons = []
             if preference:
                 reasons.append("Matches a saved preference")
@@ -150,9 +154,11 @@ async def recommend_dishes(
                 reasons.append(weather_reason)
             if meal_fit:
                 reasons.append(meal_reason)
+            if user.preferred_spice_level is not None and spice_distance == 0:
+                reasons.append("Matches your spice preference")
             reason = " · ".join(reasons) or "Fits your profile and budget"
             eta = dish.eta_minutes if dish.eta_minutes is not None else float("inf")
-            score = (prefer_meal_period and meal_fit, preference, ordered, weather_rank, meal_fit,
+            score = (prefer_meal_period and meal_fit, -spice_distance, preference, ordered, weather_rank, meal_fit,
                      restaurant.rating, -eta, -dish.price)
             ranked.append((score, _DISH_VARIANTS.sub("", dish_name), Suggestion(
                 dish_id=dish.dish_id, dish_name=dish.name, restaurant_id=restaurant.restaurant_id,
@@ -179,4 +185,4 @@ async def recommend_dishes(
             selected.update(remaining[:limit - len(selected)])
             suggestions = [option for option in options if option.dish_id in selected]
     return WelcomeRecommendations(city=user.city, meal_period=meal_period, weather=weather, suggestions=suggestions,
-                                  nonveg_fallback=nonveg_fallback)
+                                  nonveg_fallback=nonveg_fallback, eta_limit_minutes=max_eta_minutes)

@@ -24,6 +24,7 @@ SpiceLevel = Annotated[int, Field(ge=0, le=5)]
 Rating = Annotated[float, Field(ge=0, le=5)]
 Rupees = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 Minutes = Annotated[int, Field(ge=0, le=2_147_483_647)]
+PositiveEtaMinutes = Annotated[int, Field(ge=1, le=2_147_483_647, strict=True)]
 Quantity = Annotated[int, Field(ge=1, le=2_147_483_647)]
 AllergenCode = Annotated[str, Field(min_length=1, max_length=32)]
 AllergenCodes = Annotated[list[AllergenCode], Field(max_length=100)]
@@ -44,6 +45,15 @@ class Profile(WireModel):
     budget: Decimal
     lat: float | None = None
     lng: float | None = None
+    preferred_spice_level: SpiceLevel | None = None
+    default_max_eta_minutes: PositiveEtaMinutes | None = None
+
+    def delivery_limit(self, requested: int | None) -> int | None:
+        if requested is None:
+            return self.default_max_eta_minutes
+        if self.default_max_eta_minutes is None:
+            return requested
+        return min(self.default_max_eta_minutes, requested)
 
 
 class Dish(WireModel):

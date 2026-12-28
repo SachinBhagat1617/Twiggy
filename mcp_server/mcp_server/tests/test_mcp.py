@@ -120,6 +120,8 @@ class ProtocolTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.calls = []
         self.cart_writes = []
+        self.cart = CART
+        self.cart_selection = None
         self.cart_max_eta_minutes = None
         self.searched_eta_limits = []
         self.saved_summaries = {}
@@ -238,7 +240,20 @@ class ProtocolTest(unittest.IsolatedAsyncioTestCase):
                 return httpx.Response(200, json={
                     **CART, "constraints": {**CART["constraints"], "maxEtaMinutes": self.cart_max_eta_minutes},
                 })
-            return httpx.Response(200, json=CART)
+            return httpx.Response(200, json=self.cart)
+        if request.url.path == "/api/restaurants/R001/menu":
+            return httpx.Response(200, json={
+                "restaurantId": "R001", "restaurantName": "Test kitchen", "open": True, "openHours": "08:00-20:00",
+                "dishes": [{"dishId": "D0001", "name": "Masala Paneer", "vegType": "veg", "jainFriendly": False,
+                            "price": 100, "prepMinutes": 10, "spiceLevel": 2, "allergenCodes": []}],
+            })
+        if request.url.path == "/api/cart/items" and request.url.params.get("batch") == "true":
+            self.cart_selection = json.loads(request.content)
+            self.cart = {**self.cart, "revision": self.cart["revision"] + 1, "restaurantId": "R001",
+                         "restaurantName": "Test kitchen", "etaMinutes": 20, "total": 100,
+                         "items": [{"dishId": "D0001", "name": "Masala Paneer", "quantity": 1,
+                                    "unitPrice": 100, "total": 100}]}
+            return httpx.Response(200, json=self.cart)
         if request.url.path == "/api/cart/preview":
             return httpx.Response(200, json={"cart": CART, "confirmationId": PREVIEW_ID, "expiresAt": EXPIRATION,
                                              "requiresReconfirmation": True})
@@ -443,6 +458,35 @@ class ProtocolTest(unittest.IsolatedAsyncioTestCase):
         follow_up = await self.chat_events(model, "suggest me something", history=history)
         self.assertTrue(any(event["type"] == "catalogue" for event in follow_up))
         self.assertFalse(self.cart_writes)
+
+    async def test_typed_followup_adds_the_displayed_dish_with_its_limit(self):
+        self.cart = {**CART, "restaurantId": None, "restaurantName": None, "items": [], "total": 0}
+        model = Mock()
+
+        async def write_reply(_messages):
+            yield AIMessageChunk(content="Here are the eligible options. Which one would you like?")
+
+        model.astream = write_reply
+        first = await self.chat_events(model, "find masala paneer under 300")
+        cards, = [event["dishes"] for event in first if event["type"] == "catalogue"]
+        self.assertEqual([card["dishId"] for card in cards], ["D0001"])
+        self.assertFalse(self.cart_writes)
+        self.model_factory.reset_mock()
+        self.searched_eta_limits.clear()
+        fields = ("dishId", "name", "restaurantName", "restaurantId", "cartLimits")
+        history = [{"role": "assistant", "content": "Here are the eligible options.",
+                    "shownDishes": [{key: card[key] for key in fields} for card in cards]}]
+
+        added = await self.chat_events(model, "Add Masala Paneer from the menu", history=history)
+
+        self.model_factory.assert_not_called()
+        self.assertFalse(self.searched_eta_limits)
+        self.assertEqual(self.cart_writes, [("POST", "/api/cart/items")])
+        self.assertEqual(self.cart_selection["dishIds"], ["D0001"])
+        self.assertEqual(self.cart_selection["constraints"], {"budgetCap": 300.0})
+        cart, = [event["cart"] for event in added if event["type"] == "cart"]
+        self.assertEqual(cart["items"][0]["dishId"], "D0001")
+        self.assertFalse(any(event["type"] == "confirmation" for event in added))
 
     async def test_requested_dish_count_explains_when_only_six_dishes_match(self):
         self.profile.update(diet="nonveg", allergens=["dairy", "peanut"], budget=2000)

@@ -16,10 +16,10 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictInt, StrictS
 from .auth import TwiggyVerifier, user_claims
 from .chat import (
     ChatRequest, Genie, is_local_cancellation_turn, is_local_checkout_turn, is_local_profile_turn,
-    requested_cart_action, requested_catalogue_intent,
+    requested_cart_action, requested_catalogue_intent, requested_displayed_dish,
 )
 from .chat_cart import eta_limit_intent
-from .chat_profile import ChatProfile
+from .chat_profile import ChatProfile, PreferredSpiceLevel
 from .chat_tracking import is_order_tracking_request
 from .commerce import Commerce, CommerceError
 from .config import Settings
@@ -28,7 +28,7 @@ from .guardrails import immediate_reply
 from .group_conversation import register_group_conversation
 from .group_orders import register_group_routes
 from .memory import PreferenceMemory
-from .models import Profile as CommerceProfile
+from .models import PositiveEtaMinutes, Profile as CommerceProfile
 from .order_history import register_order_routes
 from .recommendations import WelcomeRecommendations, recommend_dishes
 from .tools import register_tools
@@ -94,6 +94,8 @@ class AccountProfile(ProfileContactFields):
     budget: Budget | None = None
     allergens: Allergens = Field(default_factory=list)
     profileRevision: ProfileRevision | None = None
+    preferredSpiceLevel: PreferredSpiceLevel | None = None
+    defaultMaxEtaMinutes: PositiveEtaMinutes | None = None
 
 
 class AccountProfilePatch(ProfileContactFields):
@@ -104,6 +106,8 @@ class AccountProfilePatch(ProfileContactFields):
     budget: Budget | None = None
     allergens: Allergens | None = None
     expectedProfileRevision: ProfileRevision | None = None
+    preferredSpiceLevel: PreferredSpiceLevel | None = None
+    defaultMaxEtaMinutes: PositiveEtaMinutes | None = None
 
     @field_validator("city", "diet", "budget", "allergens", "expectedProfileRevision")
     @classmethod
@@ -253,6 +257,8 @@ def create_app(
                 and not is_local_checkout_turn(body)
                 and not is_local_cancellation_turn(body)
                 and not is_local_profile_turn(body)
+                and body.pendingDishAddConfirmation is None
+                and requested_displayed_dish(body) is None
                 and not is_order_tracking_request(body.message)
                 and requested_cart_action(body) is None
                 and eta_limit_intent(body.message) is None

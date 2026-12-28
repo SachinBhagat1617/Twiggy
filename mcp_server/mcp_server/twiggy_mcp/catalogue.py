@@ -45,6 +45,10 @@ def eligible_dish(dish: Dish, diet: Diet, exclusions: set[str], budget: Decimal 
     return True
 
 
+def within_delivery_limit(dish: Dish, limit: int | None) -> bool:
+    return limit is None or (dish.eta_minutes is not None and dish.eta_minutes <= limit)
+
+
 async def search_catalogue(
     commerce: "Commerce", token: str, user: Profile, diet: Diet, budget: Decimal | None, exclusions: set[str],
     **filters: Any,

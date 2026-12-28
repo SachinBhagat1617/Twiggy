@@ -79,3 +79,10 @@ class ExploreTest(unittest.IsolatedAsyncioTestCase):
         response = await self.client.get("/genie/catalogue", headers=self.headers, params={"maxPrice": 999})
         self.assertFalse(response.raise_for_status().json()["hasDeliveryPoint"])
         self.assertEqual(self.searches[0]["maxPrice"], "200")
+
+    async def test_saved_delivery_limit_filters_explore_even_without_request_filter(self):
+        self.profile["defaultMaxEtaMinutes"] = 24
+        response = await self.client.get("/genie/catalogue", headers=self.headers)
+
+        self.assertEqual(self.searches[0]["maxEtaMinutes"], "24")
+        self.assertEqual(response.raise_for_status().json()["restaurants"], [])

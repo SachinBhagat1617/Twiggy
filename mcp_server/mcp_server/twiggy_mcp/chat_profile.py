@@ -15,7 +15,7 @@ from .commerce import Commerce, CommerceError
 from .delivery_pin import PIN_HELP, DeliveryPinRequest, DeliveryPoint, delivery_pin_request
 from .guardrails import PROFILE_FOOD_OFFER, PROFILE_NONVEG_OFFER, display_name_reply
 from .memory import PreferenceHint, PreferenceMemory, explicit_preference, is_durable_food_preference
-from .models import AllergenCodes, Diet, ResponseLanguage, Rupees
+from .models import AllergenCodes, Diet, PositiveEtaMinutes, ResponseLanguage, Rupees
 
 
 _ISSUER = "twiggy-genie"
@@ -26,8 +26,8 @@ _DIET_ALIASES = {
     "nonveg": "nonveg", "non veg": "nonveg", "non-veg": "nonveg", "non vegetarian": "nonveg",
     "non-vegetarian": "nonveg",
 }
-_EDIT_TARGET = r" (?:(?:my|the) )?(?:saved |default |current )?"
-_EDIT = r"(?:set|change|update|switch|save|edit)" + _EDIT_TARGET
+_EDIT_TARGET = r" (?:(?:my|the) )?(?:saved |default |current |preferred )?"
+_EDIT = r"(?:set(?: up)?|change|update|switch|save|edit|adjust)" + _EDIT_TARGET
 _DIET_COMMAND = re.compile(
     r"(?:(?:set|c?hange|update|switch|save|edit)" + _EDIT_TARGET
     + r"(?:diet|(?:food |dietary )?(?:preferences?|choice)) (?:to|as)|switch me to) (.+)"
@@ -46,23 +46,63 @@ _ALLERGEN_FIELDS = r"(?:allergens?|allergies|allergy(?: list)?|allergen list)"
 _ALLERGEN_ADD = re.compile(rf"add (.+) to (?:my |the )?(?:saved )?{_ALLERGEN_FIELDS}")
 _ALLERGEN_REMOVE = re.compile(rf"remove (.+) from (?:my |the )?(?:saved )?{_ALLERGEN_FIELDS}")
 _ALLERGEN_BY_FIELD = re.compile(rf"(?:in )?(?:(?:my|the) )?{_ALLERGEN_FIELDS} (add|remove) (.+)")
-_ALLERGEN_SET = re.compile(_EDIT + r"(?:allergens|allergies|allergy list|allergen list) to (.+)")
+_ALLERGEN_SET = re.compile(_EDIT + _ALLERGEN_FIELDS + r" (?:to|as) (.+)")
+_ALLERGEN_ENTRY = re.compile(rf"(?:add|save|record|register|set up) (?:(?:an?|my) )?(.+?) {_ALLERGEN_FIELDS}")
+_ALLERGEN_FOR = re.compile(rf"(?:add|save|record|register|set up) (?:(?:an?|my) )?{_ALLERGEN_FIELDS} (?:(?:for|to|as) )?(.+)")
+_ALLERGEN_INCLUDE = re.compile(_EDIT + _ALLERGEN_FIELDS + r" to (?:include|add) (.+)")
 _ALLERGEN_CLEAR = re.compile(r"(?:clear|remove) (?:all )?(?:my |the )?(?:saved )?(?:allergens|allergies|allergy list|allergen list)")
+_ALLERGEN_INCOMPLETE = re.compile(
+    rf"(?:add|save|record|register|setup|set up|set|change|update|remove) (?:(?:an?|my|the) )?(?:saved )?{_ALLERGEN_FIELDS}"
+)
 _NAME_COMMAND = re.compile(_EDIT + r"(?:display |profile )?name to (.+)", re.IGNORECASE)
 _CITY_COMMAND = re.compile(_EDIT + r"(?:delivery )?city to (.+)", re.IGNORECASE)
 _ADDRESS_COMMAND = re.compile(_EDIT + r"(?:delivery )?address to (.+)", re.IGNORECASE)
 _ADDRESS_STATEMENT = re.compile(r"(?:delivery )?address(?:\s*:\s*|\s+)(.+)", re.IGNORECASE)
 _ADDRESS_PIN = re.compile(r"\s+with (?:a )?(?:map )?pin\s+", re.IGNORECASE)
 _CLEAR_CONTACT = re.compile(r"(?:clear|remove) (?:my |the )?(display name|name|delivery address|address|delivery pin|map pin)")
-_ALLERGY_STATEMENT = re.compile(r"(?:(?:save|remember) (?:that )?)?i(?:'m| am) allergic to (.+)")
+_ALLERGY_STATEMENT = re.compile(
+    r"(?:(?:save|remember) (?:that )?)?i(?:(?:'m| am) allergic to| (?:have|have got) (?:an? )?allergy to) (.+)"
+)
+_ALLERGY_NOUN = re.compile(r"(?:(?:save|remember) (?:that )?)?i (?:have|have got) (?:an? )?(.+) allergy")
 _ONE_OFF_ALLERGY = re.compile(
     r"[.!?;]|\b(?:today|tonight|this time|right now|for this order)\b"
     r"|(?:,\s*|\s+(?:and|then)\s+)(?:please\s+)?(?:order|find|show|add)\b"
 )
+_SPICE_FIELD = r"(?:spice(?: level| preference)?|spiciness(?: level| preference)?)"
+_ETA_FIELD = r"(?:(?:default |saved |preferred )?(?:(?:max(?:imum)? )?(?:delivery (?:time|eta)|eta)(?: limit| preference)?|delivery limit))"
+_SPICE_COMMAND = re.compile(
+    rf"(?:(?:{_EDIT}|make{_EDIT_TARGET}){_SPICE_FIELD} (?:to |as |at )?|(?:my )?{_SPICE_FIELD} (?:to|as|at) )(.+)"
+)
+_SPICE_STATEMENT = re.compile(rf"(?:my )?(?:preferred )?{_SPICE_FIELD} (?:should be|should stay) (.+)")
+_SPICE_PREFERENCE = re.compile(r"i (?:usually )?prefer (?:my (?:food|meals) )?(.+?)(?: food| dishes| meals)?")
+_ETA_COMMAND = re.compile(
+    rf"(?:(?:{_EDIT}|(?:make|{_BUDGET_ADJUSTMENT}){_EDIT_TARGET})(?:(?:a|an) )?{_ETA_FIELD} (?:to |as |at |of )?"
+    rf"|(?:my )?{_ETA_FIELD} (?:to|as|at) )(.+)"
+)
+_SPICE_CLEAR = re.compile(rf"(?:clear|remove|reset){_EDIT_TARGET}{_SPICE_FIELD}")
+_ETA_CLEAR = re.compile(rf"(?:clear|remove|reset){_EDIT_TARGET}{_ETA_FIELD}")
+_SETTING_INCOMPLETE = (
+    (re.compile(rf"{_EDIT}{_SPICE_FIELD}"), "preferred_spice_level"),
+    (re.compile(rf"{_EDIT}{_ETA_FIELD}"), "default_max_eta_minutes"),
+)
+_SPICE_LABELS = {0: "No spice", 1: "Very mild", 2: "Mild", 3: "Medium", 4: "Spicy", 5: "Very spicy"}
+_SPICE_ALIASES = {
+    **{label.casefold(): level for level, label in _SPICE_LABELS.items()},
+    "no heat": 0, "not spicy": 0, "light": 2, "less spicy": 2, "moderate": 3, "hot": 4,
+    "extra spicy": 5, "very hot": 5, "extra hot": 5,
+}
+_SPICE_VALUE = re.compile(r"(?:level )?([0-5])(?:\s*(?:/|out of)\s*5)?")
+_ETA_VALUE = re.compile(r"([0-9]{1,10})(?:\s*(?:minutes?|mins?|m))?")
+_PREFERENCE_VALUE_PROMPTS = {
+    "preferred_spice_level": "What spice level should I save? Choose 0 to 5, or say ‘no preference’.",
+    "default_max_eta_minutes": "What default delivery limit should I save, in minutes? You can also say ‘no limit’.",
+    "add_allergens": "Which allergens should I add to your profile? For example, ‘peanuts’.",
+}
 _CLAUSE_BREAK = re.compile(
     r"(?:\s*[,;]\s*(?:and\s+)?|\s+(?:and(?: then)?|then|also)\s+)"
-    rf"(?=(?:please )?(?:(?:set|c?hange|update|switch|save|edit|add|remove|clear|order|find|show|"
+    rf"(?=(?:please )?(?:(?:set|c?hange|update|switch|save|edit|adjust|add|remove|clear|reset|make|record|register|order|find|show|"
     rf"decrease|increase|lower|raise|reduce)\s+|(?:my |the )?(?:default )?budget\s+|"
+    rf"(?:my )?(?:{_SPICE_FIELD}|{_ETA_FIELD}) (?:to|as|at)\s+|"
     rf"(?:in )?(?:my |the )?{_ALLERGEN_FIELDS}\s+(?:add|remove)\s+))",
     re.IGNORECASE,
 )
@@ -73,6 +113,7 @@ AddressText = Annotated[str, StringConstraints(strip_whitespace=True, min_length
 CityName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Latitude = Annotated[float, Field(ge=-90, le=90, allow_inf_nan=False)]
 Longitude = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]
+PreferredSpiceLevel = Annotated[StrictInt, Field(ge=0, le=5)]
 
 
 class PendingProfileConfirmation(BaseModel):
@@ -96,6 +137,8 @@ class PolicyPatch(BaseModel):
     city: CityName | None = None
     lat: Latitude | None = None
     lng: Longitude | None = None
+    preferred_spice_level: PreferredSpiceLevel | None = None
+    default_max_eta_minutes: PositiveEtaMinutes | None = None
 
     @model_validator(mode="after")
     def validate_fields(self) -> "PolicyPatch":
@@ -149,7 +192,10 @@ _CHANGE = TypeAdapter(Annotated[PolicyChange | PreferenceChange | DeliveryPinCha
 
 @dataclass(frozen=True)
 class PolicyIntent:
-    field: Literal["diet", "budget", "add_allergens", "remove_allergens", "allergens", "display_name", "city", "address_text", "clear_pin"]
+    field: Literal[
+        "diet", "budget", "add_allergens", "remove_allergens", "allergens", "display_name", "city", "address_text",
+        "clear_pin", "preferred_spice_level", "default_max_eta_minutes",
+    ]
     value: str
 
 
@@ -159,12 +205,17 @@ class PolicyIntents:
     needs_clarification: bool = False
 
 
-def profile_change_intent(message: str, *, after_profile_read: bool = False) -> PolicyIntents | PreferenceHint | None:
+def profile_change_intent(
+    message: str, *, after_profile_read: bool = False, referenced_field: str | None = None,
+    previous_reply: str | None = None,
+) -> PolicyIntents | PreferenceHint | None:
     original = " ".join(unicodedata.normalize("NFKC", message).split())
     original = re.sub(r"^(?:(?:can|could|would) you (?:please )?|please )", "", original, flags=re.IGNORECASE)
     parts = _CLAUSE_BREAK.split(original)
     if len(parts) == 1:
         edit = _policy_intent(original, allow_diet_reference=after_profile_read)
+        if edit is None:
+            edit = _profile_value_followup(original, referenced_field, previous_reply)
         return PolicyIntents((edit,)) if edit else explicit_preference(message)
 
     direct = [_policy_intent(part) for part in parts]
@@ -187,7 +238,7 @@ def _policy_intent(original: str, *, allow_diet_reference: bool = False) -> Poli
         if match := pattern.fullmatch(original):
             return PolicyIntent(field, match[1])
 
-    text = original.casefold().replace("’", "'").rstrip(".?!। ")
+    text = original.casefold().replace("’", "'").rstrip(".?!। ").removesuffix(" please")
     if match := _CLEAR_CONTACT.fullmatch(text):
         field = {"name": "display_name", "display name": "display_name", "address": "address_text",
                  "delivery address": "address_text", "delivery pin": "clear_pin", "map pin": "clear_pin"}[match[1]]
@@ -202,9 +253,26 @@ def _policy_intent(original: str, *, allow_diet_reference: bool = False) -> Poli
         return PolicyIntent("diet", match[1])
     if match := _BUDGET_COMMAND.fullmatch(text):
         return PolicyIntent("budget", match[1])
-    if match := _ALLERGEN_ADD.fullmatch(text):
+    if _SPICE_CLEAR.fullmatch(text):
+        return PolicyIntent("preferred_spice_level", "no preference")
+    if _ETA_CLEAR.fullmatch(text):
+        return PolicyIntent("default_max_eta_minutes", "no limit")
+    for pattern, field in _SETTING_INCOMPLETE:
+        if pattern.fullmatch(text):
+            return PolicyIntent(field, "")
+    if match := _SPICE_COMMAND.fullmatch(text) or _SPICE_STATEMENT.fullmatch(text):
+        return PolicyIntent("preferred_spice_level", match[1])
+    if (match := _SPICE_PREFERENCE.fullmatch(text)) and match[1] in _SPICE_ALIASES:
+        return PolicyIntent("preferred_spice_level", match[1])
+    if match := _ETA_COMMAND.fullmatch(text):
+        return PolicyIntent("default_max_eta_minutes", match[1])
+    if _ALLERGEN_CLEAR.fullmatch(text):
+        return PolicyIntent("allergens", "none")
+    if _ALLERGEN_INCOMPLETE.fullmatch(text):
+        return PolicyIntent("add_allergens", "")
+    if match := _ALLERGEN_ADD.fullmatch(text) or _ALLERGEN_INCLUDE.fullmatch(text) or _ALLERGEN_ENTRY.fullmatch(text):
         return PolicyIntent("add_allergens", match[1])
-    if (match := _ALLERGY_STATEMENT.fullmatch(text)) and not _ONE_OFF_ALLERGY.search(match[1]):
+    if (match := _ALLERGY_STATEMENT.fullmatch(text) or _ALLERGY_NOUN.fullmatch(text)) and not _ONE_OFF_ALLERGY.search(match[1]):
         return PolicyIntent("add_allergens", match[1])
     if match := _ALLERGEN_REMOVE.fullmatch(text):
         return PolicyIntent("remove_allergens", match[1])
@@ -212,8 +280,27 @@ def _policy_intent(original: str, *, allow_diet_reference: bool = False) -> Poli
         return PolicyIntent("add_allergens" if match[1] == "add" else "remove_allergens", match[2])
     if match := _ALLERGEN_SET.fullmatch(text):
         return PolicyIntent("allergens", match[1])
-    if _ALLERGEN_CLEAR.fullmatch(text):
-        return PolicyIntent("allergens", "none")
+    if match := _ALLERGEN_FOR.fullmatch(text):
+        return PolicyIntent("add_allergens", match[1])
+    return None
+
+
+def _profile_value_followup(message: str, referenced_field: str | None, previous_reply: str | None) -> PolicyIntent | None:
+    value = message.casefold().rstrip(".?!। ").removesuffix(" please")
+    reference = _REFERENCED_DIET.fullmatch(value)
+    if reference:
+        value = reference[1]
+    if (_PREFERENCE_VALUE_PROMPTS["preferred_spice_level"] == previous_reply
+            or (referenced_field == "preferred_spice_level" and reference)):
+        if value in _SPICE_ALIASES or value in {"no preference", "none"} or _SPICE_VALUE.fullmatch(value):
+            return PolicyIntent("preferred_spice_level", value)
+    if (_PREFERENCE_VALUE_PROMPTS["default_max_eta_minutes"] == previous_reply
+            or (referenced_field == "default_max_eta_minutes" and reference)):
+        if value in {"no limit", "unlimited", "none"} or _ETA_VALUE.fullmatch(value):
+            return PolicyIntent("default_max_eta_minutes", value)
+    if _PREFERENCE_VALUE_PROMPTS["add_allergens"] == previous_reply:
+        if match := re.fullmatch(r"(?:add |to )?([\w][\w ,_-]{0,79})", value):
+            return PolicyIntent("add_allergens", match[1])
     return None
 
 
@@ -248,20 +335,29 @@ class ChatProfile:
             allergens = ", ".join(profile.get("allergens", [])) or "None saved"
             budget = Decimal(str(profile["budget"]))
             offer = PROFILE_NONVEG_OFFER if profile.get("diet") == "nonveg" else PROFILE_FOOD_OFFER
-            return f"Your Twiggy profile:\nDiet: {diet}\nAllergens to avoid: {allergens}\nDefault budget: ₹{budget:,.2f}\n\n{offer}"
+            return (
+                f"Your Twiggy profile:\nDiet: {diet}\nAllergens to avoid: {allergens}\nDefault budget: ₹{budget:,.2f}"
+                f"\nPreferred spice level: {_spice_label(profile.get('preferredSpiceLevel'))}"
+                f"\nDefault delivery limit: {_eta_label(profile.get('defaultMaxEtaMinutes'))}\n\n{offer}"
+            )
 
         fields = {
             "diet": ("Diet", _DIET_NAMES.get(profile.get("diet"), "None saved")),
             "budget": ("Default budget", f"₹{Decimal(str(profile['budget'])):,.2f}"),
             "allergens": ("Allergens to avoid", ", ".join(profile.get("allergens", [])) or "None saved"),
             "city": ("City", profile.get("city") or "None saved"),
+            "preferred_spice_level": ("Preferred spice level", _spice_label(profile.get("preferredSpiceLevel"))),
+            "default_max_eta_minutes": ("Default delivery limit", _eta_label(profile.get("defaultMaxEtaMinutes"))),
         }
         if field == "profile":
             return "Your Twiggy profile:\n" + "\n".join([
                 f"Display name: {name or 'None saved'}", *(f"{label}: {value}" for label, value in fields.values()),
             ])
         label, value = fields[field]
-        return f"Your Twiggy profile:\n{label}: {value}"
+        detail = f"Your Twiggy profile:\n{label}: {value}"
+        if field == "default_max_eta_minutes":
+            detail += "\nSay ‘What is my cart ETA limit?’ to check the current cart."
+        return detail
 
     async def propose(
         self, token: str, subject: str, conversation_id: UUID | None,
@@ -381,6 +477,14 @@ class ChatProfile:
         if changes.budget is not None and changes.budget != Decimal(str(profile["budget"])):
             patch["budget"] = changes.budget
             summary.append(f"Set default budget to ₹{changes.budget:,.2f}.")
+        if "preferred_spice_level" in changes.model_fields_set and changes.preferred_spice_level != profile.get("preferredSpiceLevel"):
+            patch["preferred_spice_level"] = changes.preferred_spice_level
+            summary.append("Clear your preferred spice level." if changes.preferred_spice_level is None
+                           else f"Set preferred spice level to {_spice_label(changes.preferred_spice_level)}.")
+        if "default_max_eta_minutes" in changes.model_fields_set and changes.default_max_eta_minutes != profile.get("defaultMaxEtaMinutes"):
+            patch["default_max_eta_minutes"] = changes.default_max_eta_minutes
+            summary.append("Clear your default delivery limit." if changes.default_max_eta_minutes is None
+                           else f"Set default delivery limit to {_eta_label(changes.default_max_eta_minutes)}.")
         if "display_name" in changes.model_fields_set and changes.display_name != profile.get("displayName"):
             patch["display_name"] = changes.display_name
             summary.append(f"Set display name to {changes.display_name}." if changes.display_name else "Clear display name.")
@@ -408,7 +512,8 @@ class ChatProfile:
             await self._require_catalogue_allergens(added)
         if updated != current:
             patch["allergens"] = sorted(updated)
-            summary.append(f"Set allergens to avoid to {', '.join(sorted(updated))}." if updated else "Clear your saved allergens to avoid.")
+            final_list = ", ".join(sorted(updated)) or "None"
+            summary.append(f"Allergens to avoid after saving: {final_list}.")
         if not patch:
             return None
         return PolicyChange(revision=revision, patch=PolicyPatch(**patch), added_allergens=sorted(added)), " ".join(summary)
@@ -436,7 +541,17 @@ class ChatProfile:
             raise ProfileChangeError("That allergen isn't in Twiggy’s catalogue. Use an allergen from the current menu catalogue.")
 
 
+def _spice_label(level: int | None) -> str:
+    return f"{_SPICE_LABELS[level]} ({level}/5)" if level in _SPICE_LABELS else "No preference"
+
+
+def _eta_label(minutes: int | None) -> str:
+    return "No limit" if minutes is None else f"{minutes} {'minute' if minutes == 1 else 'minutes'}"
+
+
 def _chat_profile_changes(intent: PolicyIntent) -> ProfileChanges:
+    if not intent.value and intent.field in _PREFERENCE_VALUE_PROMPTS:
+        raise ProfileChangeError(_PREFERENCE_VALUE_PROMPTS[intent.field])
     if intent.field == "diet":
         diet = _DIET_ALIASES.get(intent.value)
         if diet is None:
@@ -447,6 +562,20 @@ def _chat_profile_changes(intent: PolicyIntent) -> ProfileChanges:
         if amount is None:
             raise ProfileChangeError("Enter a budget in rupees, such as ‘set my budget to ₹500’.")
         return ProfileChanges(budget=Decimal(amount[1]) * (1000 if amount[2] else 1))
+    if intent.field == "preferred_spice_level":
+        if intent.value in {"no preference", "none", "any"}:
+            return ProfileChanges(preferred_spice_level=None)
+        if intent.value in _SPICE_ALIASES:
+            return ProfileChanges(preferred_spice_level=_SPICE_ALIASES[intent.value])
+        if amount := _SPICE_VALUE.fullmatch(intent.value):
+            return ProfileChanges(preferred_spice_level=int(amount[1]))
+        raise ProfileChangeError(_PREFERENCE_VALUE_PROMPTS[intent.field])
+    if intent.field == "default_max_eta_minutes":
+        if intent.value in {"no limit", "unlimited", "none"}:
+            return ProfileChanges(default_max_eta_minutes=None)
+        if (amount := _ETA_VALUE.fullmatch(intent.value)) and 1 <= int(amount[1]) <= 2_147_483_647:
+            return ProfileChanges(default_max_eta_minutes=int(amount[1]))
+        raise ProfileChangeError(_PREFERENCE_VALUE_PROMPTS[intent.field])
     if intent.field == "display_name":
         return ProfileChanges(display_name=intent.value or None)
     if intent.field == "city":

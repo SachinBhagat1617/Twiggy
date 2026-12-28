@@ -133,6 +133,21 @@ class DietRecommendationsTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertNotIn("maxEtaMinutes", self.commerce.request.await_args.kwargs["params"])
 
+    async def test_saved_delivery_limit_and_spice_preference_shape_recommendations(self):
+        self.commerce.profile.return_value.update({"lat": 12.97, "lng": 77.59,
+                                                  "defaultMaxEtaMinutes": 30, "preferredSpiceLevel": 5})
+        idli, kebab, butter_chicken, _, fish = self.commerce.request.return_value[0]["matchingDishes"]
+        idli.update(etaMinutes=23, spiceLevel=1)
+        kebab.update(etaMinutes=20, spiceLevel=5)
+        butter_chicken.update(etaMinutes=20, spiceLevel=5)
+        fish.update(etaMinutes=31, spiceLevel=5)
+
+        result = await recommend_dishes(self.commerce, self.memory, "token", self.weather, max_eta_minutes=40)
+
+        self.assertEqual([item.dish_id for item in result.suggestions], ["D002", "D001"])
+        self.assertIn("Matches your spice preference", result.suggestions[0].reason)
+        self.assertEqual(self.commerce.request.await_args.kwargs["params"]["maxEtaMinutes"], 30)
+
     async def test_eta_filter_requires_a_delivery_pin_before_searching(self):
         with self.assertRaises(CommerceError) as error:
             await recommend_dishes(self.commerce, self.memory, "token", self.weather, max_eta_minutes=30)

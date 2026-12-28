@@ -9,7 +9,7 @@ from fastmcp.server.dependencies import get_access_token
 from pydantic import BaseModel, Field, StrictBool, StringConstraints
 
 from .auth import PROFILE_EDIT_SCOPE
-from .catalogue import allergen_codes, eligible_dish, search_catalogue
+from .catalogue import allergen_codes, eligible_dish, search_catalogue, within_delivery_limit
 from .chat_profile import ChatProfile, PendingProfileConfirmation, ProfileChangeError, ProfileChanges
 from .commerce import CommerceError
 from .guardrails import blocked_tool_input
@@ -199,6 +199,7 @@ def register_tools(server: FastMCP, commerce: "Commerce", weather: WeatherClient
         user = await profile(token)
         if city is not None and city.strip().casefold() != user.city.strip().casefold():
             raise ToolError("DELIVERY_CITY_MISMATCH: Search is limited to the saved delivery city.")
+        max_eta_minutes = user.delivery_limit(max_eta_minutes)
         if max_eta_minutes is not None and (user.lat is None or user.lng is None):
             raise ToolError("DELIVERY_LOCATION_REQUIRED: Set a delivery point in your Twiggy profile to filter by ETA.")
         if min_spice is not None and max_spice is not None and min_spice > max_spice:
@@ -216,6 +217,7 @@ def register_tools(server: FastMCP, commerce: "Commerce", weather: WeatherClient
         except CommerceError as error:
             raise _tool_error(error) from None
         name = query.strip().casefold() if query is not None else ""
+        preferred_spice = user.preferred_spice_level if min_spice is None and max_spice is None else None
         matches: list[Restaurant] = []
         for restaurant in restaurants:
             restaurant_matches = name in restaurant.restaurant_name.casefold()
@@ -225,12 +227,17 @@ def register_tools(server: FastMCP, commerce: "Commerce", weather: WeatherClient
                 if (restaurant_matches or name in dish.name.casefold())
                 and (max_spice is None or dish.spice_level <= max_spice)
                 and eligible_dish(dish, effective_diet, exclusions, budget)
+                and within_delivery_limit(dish, max_eta_minutes)
             ]
             if dishes:
+                if preferred_spice is not None:
+                    dishes.sort(key=lambda dish: abs(dish.spice_level - preferred_spice))
                 matches.append(restaurant.model_copy(update={"matching_dishes": dishes[:dishes_per_restaurant]}))
-                if len(matches) == limit:
+                if preferred_spice is None and len(matches) == limit:
                     break
-        return RestaurantSearch(restaurants=matches)
+        if preferred_spice is not None:
+            matches.sort(key=lambda restaurant: abs(restaurant.matching_dishes[0].spice_level - preferred_spice))
+        return RestaurantSearch(restaurants=matches[:limit])
 
     @server.tool(annotations=_READ_ONLY)
     async def get_menu(

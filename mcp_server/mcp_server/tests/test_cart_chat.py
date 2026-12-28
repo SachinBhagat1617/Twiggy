@@ -79,7 +79,7 @@ class CartChatTest(unittest.IsolatedAsyncioTestCase):
         cart = self.cart_with_eta_limit(45)
         self.genie.commerce.request = AsyncMock(return_value=cart)
 
-        events = await self.stream("what is my ETA limit")
+        events = await self.stream("what is my cart ETA limit")
 
         self.genie.commerce.request.assert_awaited_once_with("test-token", "GET", "/api/cart", body=None)
         self.assertIn({"type": "cart", "cart": cart}, events)
@@ -91,7 +91,7 @@ class CartChatTest(unittest.IsolatedAsyncioTestCase):
         cart = self.cart_with_eta_limit(75)
         self.genie.commerce.request = AsyncMock(return_value=cart)
 
-        events = await self.stream("set my ETA limit to 75 minutes", pendingConfirmation={
+        events = await self.stream("set my cart ETA limit to 75 minutes", pendingConfirmation={
             "id": str(uuid4()), "expiresAt": "2030-01-01T00:00:00Z", "proof": "previous-preview",
         })
 
@@ -106,7 +106,7 @@ class CartChatTest(unittest.IsolatedAsyncioTestCase):
     async def test_eta_clear_works_from_chat_and_the_cart_editor(self):
         cart = self.cart_with_eta_limit(None)
         for message, fields in (
-            ("clear my ETA limit", {}),
+            ("clear my cart ETA limit", {}),
             ("Remove delivery time limit", {"cartControl": {"action": "set_eta_limit", "maxEtaMinutes": None}}),
         ):
             with self.subTest(message=message):
@@ -125,7 +125,7 @@ class CartChatTest(unittest.IsolatedAsyncioTestCase):
     async def test_eta_rejection_explains_what_to_change_without_claiming_success(self):
         self.genie.commerce.request = AsyncMock(side_effect=CommerceError(409, "ETA_EXCEEDED", "Quote conflict"))
 
-        events = await self.stream("set my ETA limit to 15 minutes")
+        events = await self.stream("set my cart ETA limit to 15 minutes")
 
         self.assertEqual([event["type"] for event in events], ["tool_call", "tool_result", "error"])
         self.assertIn("15 minutes", events[-1]["message"])

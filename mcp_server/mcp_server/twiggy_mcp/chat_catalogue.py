@@ -7,15 +7,18 @@ from .models import MAX_DISH_CARDS, AllergenCodes, CatalogueId, Dish, DishType, 
 from .recommendations import BREAKFAST_FOODS
 
 
-class ShownDish(WireModel):
-    dish_id: CatalogueId
-    name: Annotated[str, Field(min_length=1, max_length=500)]
-    restaurant_name: Annotated[str, Field(min_length=1, max_length=500)]
-
 class SelectedCartLimits(WireModel):
     budget_cap: Rupees | None = None
     max_eta_minutes: Minutes | None = None
     exclude_allergens: AllergenCodes | None = None
+
+
+class ShownDish(WireModel):
+    dish_id: CatalogueId
+    name: Annotated[str, Field(min_length=1, max_length=500)]
+    restaurant_name: Annotated[str, Field(min_length=1, max_length=500)]
+    restaurant_id: CatalogueId | None = Field(default=None, exclude_if=lambda value: value is None)
+    cart_limits: SelectedCartLimits | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class DishCard(ShownDish):
@@ -27,7 +30,6 @@ class DishCard(ShownDish):
     veg_type: DishType
     jain_friendly: bool
     reason: str | None = Field(default=None, exclude_if=lambda value: value is None)
-    cart_limits: SelectedCartLimits | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 def catalogue_cards(tool_name: str, data: dict[str, Any]) -> list[DishCard]:

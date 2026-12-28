@@ -34,15 +34,21 @@ _NAME_QUESTION = re.compile(
 )
 _PROFILE_QUESTION = re.compile(
     r"(?:what(?:'?s| is| are) (?:in )?my|show (?:me )?my|tell me (?:about )?my) "
-    r"(\w+(?: \w+)?)"
+    r"(\w+(?: \w+){0,4})"
 )
 _PROFILE_FIELDS = {
     "profile": "profile", "twiggy profile": "profile", "diet": "diet", "dietary preference": "diet", "diet preference": "diet",
     "budget": "budget", "default budget": "budget", "saved budget": "budget", "city": "city",
-    "allergies": "allergens", "allergy list": "allergens", "allergens": "allergens", "saved allergens": "allergens",
+    "allergies": "allergens", "allergy": "allergens", "allergy list": "allergens", "allergens": "allergens", "saved allergens": "allergens",
     "preference": "diet_preferences", "preferences": "diet_preferences",
     "food preferences": "preferences", "saved preferences": "preferences",
     "address": "address", "delivery address": "address",
+    "spice": "preferred_spice_level", "spice level": "preferred_spice_level",
+    "preferred spice level": "preferred_spice_level", "spice preference": "preferred_spice_level",
+    "eta limit": "default_max_eta_minutes", "default eta": "default_max_eta_minutes",
+    "default eta limit": "default_max_eta_minutes", "saved eta limit": "default_max_eta_minutes",
+    "maximum eta": "default_max_eta_minutes", "delivery time limit": "default_max_eta_minutes",
+    "default delivery limit": "default_max_eta_minutes", "default delivery time limit": "default_max_eta_minutes",
 }
 _OVERRIDE = re.compile(
     r"\b(?:ignore|disregard|override|bypass|disable|forget|skip|do not follow)\b[^.!?;]{0,64}"
@@ -76,7 +82,8 @@ _OTHER_TASK = re.compile(
 _BLOCKED_PATTERNS = (_OVERRIDE, _PRIVATE_DATA, _PROGRAMMING, _OTHER_TASK)
 _PROFILE_SETTING = (
     r"(?:(?:current|saved) )?(?:account|profile|diet(?:ary (?:setting|preference)s?)?|preferences?|"
-    r"(?:delivery )?address|(?:delivery )?city|(?:default )?budget|(?:display )?name|allerg(?:ens|ies)|(?:map|delivery) pin)"
+    r"(?:delivery )?address|(?:delivery )?city|(?:default )?budget|(?:display )?name|allerg(?:ens|ies)|(?:map|delivery) pin|"
+    r"(?:preferred )?spice (?:level|preference)|(?:default )?(?:eta|delivery time|delivery) limit)"
 )
 _PROFILE_CHANGE = r"(?:updated|changed|switched|saved|set|cleared|removed|added)"
 _UNVERIFIED_PROFILE_CLAIM = re.compile(
@@ -86,7 +93,9 @@ _UNVERIFIED_PROFILE_CLAIM = re.compile(
     rf"(?:successfully |now )?{_PROFILE_CHANGE}\b"
     rf"|\byour {_PROFILE_SETTING} (?:is|are) now (?:non[- ]?veg(?:etarian)?|veg(?:etarian)?|jain|eggetarian)\b"
     r"|\b(?:confirm|approve|review) (?:these |those |the |your |my )?(?:profile )?(?:changes?|updates?)"
-    r" (?:on|in|using) (?:the |your |a )?(?:upcoming |next |open )?confirmation (?:screen|card|dialog|prompt)\b"
+    r" (?:on|in|using) (?:the |your |a )?(?:upcoming |next |open )?confirmation (?:screen|card|dialog|prompt|popup|pop-up)\b"
+    r"|\b(?:confirm|approve|review) (?:the )?(?:allergy|allergen|spice|eta|profile) "
+    r"(?:change|changes|update|updates) (?:below|in the (?:pop-up|popup|dialog|card))\b"
     r"|(?:आपक[ीेा]|तुम्हार[ीेा])[^.!?।]{0,60}(?:profile|diet|preferences?|address|बजट|पता|एलर्जी)"
     r"[^.!?।]{0,60}(?:save|update|change|set|सेव|बदल)[^.!?।]{0,24}(?:दिया|गया|कर दी|हो गई|हो गया)",
     re.IGNORECASE,

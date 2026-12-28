@@ -23,6 +23,7 @@ PERSONAL_TOKEN = "twg_mcp_" + "A" * 43
 UPDATED_SETTINGS = {
     "diet": "nonveg", "budget": 600, "allergens": ["dairy"], "display_name": "New Name", "city": "Pune",
     "address_text": "Flat 4, Sample Road", "lat": 18.5204, "lng": 73.8567,
+    "preferred_spice_level": 4, "default_max_eta_minutes": 45,
 }
 
 
@@ -138,6 +139,8 @@ class McpProfileTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.profile["addressText"], "Flat 4, Sample Road")
             self.assertAlmostEqual(float(self.profile["lat"]), 18.5204)
             self.assertAlmostEqual(float(self.profile["lng"]), 73.8567)
+            self.assertEqual(self.profile["preferredSpiceLevel"], 4)
+            self.assertEqual(self.profile["defaultMaxEtaMinutes"], 45)
 
             replayed = await session.call_tool("apply_profile_update", {**approval, "confirmed": True})
             self.assertTrue(replayed.isError)
